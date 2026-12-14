@@ -55,3 +55,8 @@ assert_cmd.workspace = true
 predicates.workspace = true
 tempfile.workspace = true
 libc.workspace = true
+
+# The vendored zellij `commands.rs` gates code on zellij's own `terminal`
+# feature, which this crate does not define; declare it so only typos warn.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("terminal"))'] }

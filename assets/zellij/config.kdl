@@ -107,6 +107,9 @@ copy_on_select true
 copy_clipboard "system"
 scrollback_lines_to_serialize 0
 session_serialization false
+// Keep both off: besides the tips, they gate zellij 0.46's one-time exit line
+// ("Zellij can also run as its own app"), which is written outside the
+// teardown write that `quiet::Quiet` filters.
 show_startup_tips false
 show_release_notes false
 pane_frames false
