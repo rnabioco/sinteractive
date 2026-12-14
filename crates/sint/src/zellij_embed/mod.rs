@@ -1,6 +1,6 @@
 //! zellij, compiled in.
 //!
-//! This module is zellij's own `src/main.rs` and `src/commands.rs` (v0.45.1,
+//! This module is zellij's own `src/main.rs` and `src/commands.rs` (v0.46.0,
 //! MIT — see `LICENSE-zellij.md` beside this file) with one change: `main`
 //! became [`run`], which takes argv instead of reading the process's. It
 //! makes `sinteractive` the zellij client *and* server: the client library
@@ -10,7 +10,7 @@
 //! goes through `sinteractive zellij …`. `ZELLIJ_SOCKET_DIR` and friends are
 //! honoured exactly as by upstream, since they live in `zellij_utils`.
 //!
-//! Upgrading zellij = bumping the three crate versions and re-vendoring
+//! Upgrading zellij = bumping the four crate versions and re-vendoring
 //! these two files; keep local edits to the marked lines only. The one edit
 //! to `commands.rs` wraps the client's os-input in [`quiet::Quiet`].
 #![allow(clippy::all)]
@@ -20,7 +20,7 @@ pub mod quiet;
 
 use clap::Parser;
 use zellij_utils::{
-    cli::{CliAction, CliArgs, Command, Sessions},
+    cli::{CliAction, CliArgs, Command, Sessions, TerminalArgs},
     consts::{create_config_and_cache_folders, VERSION},
     data::UnblockCondition,
     envs,
@@ -30,13 +30,38 @@ use zellij_utils::{
     shared::web_server_base_url_from_config,
 };
 
+pub(crate) fn socket_dir_override(opts: &CliArgs) -> Option<&std::path::Path> {
+    match opts.command.as_ref() {
+        Some(Command::Terminal(TerminalArgs {
+            socket_dir: Some(socket_dir),
+            ..
+        })) => Some(socket_dir.as_path()),
+        _ => None,
+    }
+}
+
 /// Run zellij with `argv` (argv[0] is the program name, e.g. `zellij`).
 /// Never returns: zellij's entry points call `process::exit` themselves,
 /// so this ends the process too.
 pub fn run(argv: Vec<String>) -> ! {
     configure_logger();
     create_config_and_cache_folders();
-    let opts = CliArgs::parse_from(argv); // sinteractive: was CliArgs::parse()
+    let opts = CliArgs::parse_from(argv); // sinteractive: was double_click::reroute(CliArgs::parse_for_distribution())
+    if let Some(socket_dir) = socket_dir_override(&opts) {
+        std::env::set_var(zellij_utils::envs::SOCKET_DIR_ENV_KEY, socket_dir);
+    }
+
+    if let Some(Command::Setup(ref setup)) = opts.command {
+        if setup.runs_setup_actions() {
+            commands::run_setup_actions(setup, &opts);
+            std::process::exit(0);
+        }
+    }
+
+    if let Some(Command::Terminal(terminal_args)) = opts.command.clone() {
+        commands::start_terminal(terminal_args, opts);
+        std::process::exit(0);
+    }
 
     {
         let config = Config::try_from(&opts).ok();
@@ -48,6 +73,9 @@ pub fn run(argv: Vec<String>) -> ! {
             commands::subscribe_to_session(subscribe_cli, opts.session, config);
             std::process::exit(0);
         }
+        if let Some(Command::Prompt(prompt_cli)) = opts.command {
+            commands::prompt_in_session(prompt_cli, opts.session, config);
+        }
         if let Some(Command::Sessions(Sessions::Run {
             command,
             direction,
@@ -58,6 +86,7 @@ pub fn run(argv: Vec<String>) -> ! {
             name,
             close_on_exit,
             start_suspended,
+            notify,
             x,
             y,
             width,
@@ -71,6 +100,7 @@ pub fn run(argv: Vec<String>) -> ! {
             near_current_pane,
             no_focus,
             borderless,
+            border_style,
             tab_id,
         })) = opts.command
         {
@@ -100,6 +130,7 @@ pub fn run(argv: Vec<String>) -> ! {
                 name,
                 close_on_exit,
                 start_suspended,
+                notify,
                 configuration: None,
                 skip_plugin_cache,
                 x,
@@ -116,6 +147,7 @@ pub fn run(argv: Vec<String>) -> ! {
                 near_current_pane,
                 no_focus,
                 borderless,
+                border_style,
                 tab_id,
             };
             commands::send_action_to_session(command_cli_action, opts.session, config);
@@ -135,6 +167,7 @@ pub fn run(argv: Vec<String>) -> ! {
             pinned,
             no_focus,
             borderless,
+            border_style,
             tab_id,
         })) = opts.command
         {
@@ -154,6 +187,7 @@ pub fn run(argv: Vec<String>) -> ! {
                 name: None,
                 close_on_exit: false,
                 start_suspended: false,
+                notify: false,
                 configuration,
                 skip_plugin_cache,
                 x,
@@ -170,6 +204,7 @@ pub fn run(argv: Vec<String>) -> ! {
                 near_current_pane: false,
                 no_focus,
                 borderless,
+                border_style,
                 tab_id,
             };
             commands::send_action_to_session(command_cli_action, opts.session, config);
@@ -191,6 +226,7 @@ pub fn run(argv: Vec<String>) -> ! {
             near_current_pane,
             no_focus,
             borderless,
+            border_style,
             tab_id,
         })) = opts.command
         {
@@ -217,6 +253,7 @@ pub fn run(argv: Vec<String>) -> ! {
                 near_current_pane,
                 no_focus,
                 borderless,
+                border_style,
                 tab_id,
             };
             commands::send_action_to_session(command_cli_action, opts.session, config);
@@ -243,6 +280,10 @@ pub fn run(argv: Vec<String>) -> ! {
                 in_place_plugin: None,
                 plugin_cwd: None,
                 plugin_title: None,
+                popup: None,
+                popup_no_focus: false,
+                popup_capture_all_keys: false,
+                popup_outside_click: None,
             };
             commands::send_action_to_session(command_cli_action, opts.session, config);
             std::process::exit(0);

@@ -3950,7 +3950,7 @@ version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a8f8038e7e7969abb3f1b7c2a811225e9296da208539e0f79c5251d6cac0025"
 dependencies = [
- "vte 0.14.1",
+ "vte",
 ]
 
 [[package]]
@@ -4665,16 +4665,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "vte"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd"
-dependencies = [
- "arrayvec",
- "memchr",
-]
-
-[[package]]
 name = "vtparse"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5357,9 +5347,9 @@ dependencies = [
 
 [[package]]
 name = "zellij-client"
-version = "0.45.1"
+version = "0.46.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ba0a528469541cac9ebe22321d6f6a048d88b902103e248c5ffb3f8820308f9"
+checksum = "80f5d163238005d4afe926f3cb38b12efee377988b18b2260aeed771fdae3650"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5401,9 +5391,9 @@ dependencies = [
 
 [[package]]
 name = "zellij-server"
-version = "0.45.1"
+version = "0.46.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1df14086751c57302b0b08607aec7c4a3d0cd3073391e155f2692e8e8a9e500b"
+checksum = "d07ca4e931b0630d96c388fef663899feebb5de276bb60e497ae1047d65c0c14"
 dependencies = [
  "ansi_term",
  "anyhow",
@@ -5425,6 +5415,7 @@ dependencies = [
  "lazy_static",
  "libc",
  "log",
+ "memchr",
  "nix 0.30.1",
  "notify-debouncer-full",
  "num_cpus",
@@ -5440,10 +5431,10 @@ dependencies = [
  "sysinfo",
  "tempfile",
  "tokio",
+ "unicode-segmentation",
  "unicode-width 0.2.3",
  "url",
  "uuid",
- "vte 0.15.0",
  "wasmi",
  "wasmi_wasi",
  "windows-sys 0.59.0",
@@ -5452,23 +5443,24 @@ dependencies = [
 
 [[package]]
 name = "zellij-tile"
-version = "0.45.1"
+version = "0.46.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "419f01e4e9150c5cafe204875a8c7113b428fee2fa2edb9b43bc7f33518b17ed"
+checksum = "9e6ad77ddd486b1761318018f71dd33257ad4c7359d12f61f9fb576dd86e276a"
 dependencies = [
  "prost",
  "serde",
  "serde_json",
  "strum",
  "strum_macros",
+ "unicode-width 0.2.3",
  "zellij-utils",
 ]
 
 [[package]]
 name = "zellij-utils"
-version = "0.45.1"
+version = "0.46.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96b4eecd7f80c83f17e3855ea6e7f721feff7d1bbd916e0a8fb279e0dfbcd34c"
+checksum = "a108a5b7278eafa6fa766d7fc32d19cacaf21396d784200939830fdd724ec0a5"
 dependencies = [
  "anyhow",
  "backtrace",
@@ -5497,6 +5489,7 @@ dependencies = [
  "notify",
  "percent-encoding",
  "prost",
+ "regex",
  "rusqlite",
  "serde",
  "serde_json",
@@ -5511,10 +5504,12 @@ dependencies = [
  "tokio",
  "tokio-stream",
  "tokio-util",
+ "unicode-segmentation",
  "unicode-width 0.2.3",
  "url",
  "uuid",
  "winapi",
+ "windows",
  "windows-sys 0.59.0",
 ]
 

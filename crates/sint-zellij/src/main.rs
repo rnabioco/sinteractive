@@ -346,6 +346,7 @@ impl Plugin {
                 path: self.exe.clone().into(),
                 args: vec!["monitor".to_string(), job.to_string()],
                 cwd: None,
+                border_style: None,
             },
             None,
             ctx,
