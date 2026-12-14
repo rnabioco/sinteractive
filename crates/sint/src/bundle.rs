@@ -52,8 +52,12 @@ fn bundle_id(mouse: bool) -> String {
     h.update(PANEL_LAYOUT_KDL.as_bytes());
     h.update(if mouse { "mouse" } else { "nomouse" }.as_bytes());
     h.update(exe_path().as_bytes());
-    let hex = format!("{:x}", h.finalize());
-    hex[..12].to_string()
+    // sha2 0.11's digest output is no longer `LowerHex`: format the bytes.
+    h.finalize()
+        .iter()
+        .take(6)
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// This binary's path, for the keybindings that run `sinteractive` in a
