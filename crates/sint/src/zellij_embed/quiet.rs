@@ -21,7 +21,9 @@ use std::io;
 use std::path::Path;
 
 use anyhow::Result;
-use zellij_client::os_input_output::{AsyncSignals, AsyncStdin, ClientOsApi, ClientOsInputOutput};
+use zellij_client::os_input_output::{
+    AsyncSignals, AsyncStdin, ClientOsApi, ClientOsInputOutput, RememberedHostState,
+};
 use zellij_utils::data::Palette;
 use zellij_utils::errors::ErrorContext;
 use zellij_utils::ipc::{ClientToServerMsg, IpcReceiveError, ServerToClientMsg};
@@ -91,7 +93,7 @@ impl ClientOsApi for Quiet {
     ) {
         self.0.handle_signals(sigwinch_cb, quit_cb, resize_receiver)
     }
-    fn connect_to_server(&self, path: &Path) {
+    fn connect_to_server(&self, path: &Path) -> io::Result<()> {
         self.0.connect_to_server(path)
     }
     fn spawn_server(&self, socket_path: &Path, debug: bool) -> Result<(), io::Error> {
@@ -111,6 +113,18 @@ impl ClientOsApi for Quiet {
     }
     fn restore_console_mode(&self) {
         self.0.restore_console_mode()
+    }
+    fn discard_pending_input(&self) {
+        self.0.discard_pending_input()
+    }
+    fn note_host_message(&self, message: &zellij_utils::nested_session::NestedSessionMessage) {
+        self.0.note_host_message(message)
+    }
+    fn remembered_host_state(&self) -> RememberedHostState {
+        self.0.remembered_host_state()
+    }
+    fn forget_host_state(&self) {
+        self.0.forget_host_state()
     }
     fn env_variable(&self, name: &str) -> Option<String> {
         self.0.env_variable(name)
