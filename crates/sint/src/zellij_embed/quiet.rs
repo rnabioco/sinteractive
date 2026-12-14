@@ -188,9 +188,10 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
 mod tests {
     use super::*;
 
-    /// zellij's `terminal_teardown_message` for a 30-row terminal.
+    /// zellij's `terminal_teardown_message` (zellij-client 0.46, no kitty exit,
+    /// no grapheme-cluster exit) for a 30-row terminal.
     fn teardown(message: &str) -> Vec<u8> {
-        format!("\x1b[<1u\x1b[?2031l\x1b[?1004l\x1b[?1049l\x1b[m\x1b[?25h\x1b[30;1H{message}\n")
+        format!("\x1b[?2004l\x1b[?2031l\x1b[?1004l\x1b[?1049l\x1b[m\x1b[?25h\x1b[30;1H{message}\n")
             .into_bytes()
     }
 
@@ -199,7 +200,7 @@ mod tests {
         let kept = strip_goodbye(&teardown("Bye from Zellij!")).expect("filtered");
         assert_eq!(
             kept,
-            b"\x1b[<1u\x1b[?2031l\x1b[?1004l\x1b[?1049l\x1b[m\x1b[?25h"
+            b"\x1b[?2004l\x1b[?2031l\x1b[?1004l\x1b[?1049l\x1b[m\x1b[?25h"
         );
         let kept = strip_goodbye(&teardown("Session detached")).expect("filtered");
         assert!(!kept.ends_with(b"H"), "the cursor move goes too: {kept:?}");

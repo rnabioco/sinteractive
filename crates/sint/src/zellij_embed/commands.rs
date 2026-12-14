@@ -1,7 +1,9 @@
-//! zellij `src/commands.rs` v0.46.0, vendored verbatim (MIT; see
-//! `LICENSE-zellij.md`). Do not edit except to re-vendor.
+//! zellij `src/commands.rs` v0.46.0 (MIT; see `LICENSE-zellij.md`), vendored by
+//! `scripts/revendor-zellij.sh`: upstream, rustfmt'd, plus
+//! `scripts/zellij-embed/commands.patch` (one edit: the client's os-input goes
+//! through `quiet::Quiet`). Do not edit by hand; re-vendor.
 #![allow(clippy::all)]
-#![allow(dead_code, unused_imports, unexpected_cfgs)]
+#![allow(dead_code, unused_imports)]
 
 use dialoguer::Confirm;
 use std::net::IpAddr;

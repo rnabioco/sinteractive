@@ -1,0 +1,24 @@
+--- commands.rs
++++ commands.rs
+@@ -1,3 +1,10 @@
++//! zellij `src/commands.rs` v@VERSION@ (MIT; see `LICENSE-zellij.md`), vendored by
++//! `scripts/revendor-zellij.sh`: upstream, rustfmt'd, plus
++//! `scripts/zellij-embed/commands.patch` (one edit: the client's os-input goes
++//! through `quiet::Quiet`). Do not edit by hand; re-vendor.
++#![allow(clippy::all)]
++#![allow(dead_code, unused_imports)]
++
+ use dialoguer::Confirm;
+ use std::net::IpAddr;
+ use std::{path::PathBuf, process, time::Duration};
+@@ -724,7 +731,9 @@
+     };
+ 
+     let mut reconnect_to_session: Option<ConnectToSession> = None;
+-    let os_input = get_os_input(get_client_os_input);
++    // sinteractive: the client's stdout goes through `quiet::Quiet`, which
++    // drops zellij's parting message on a clean exit (see quiet.rs).
++    let os_input = super::quiet::Quiet(get_os_input(get_client_os_input));
+     loop {
+         let os_input = os_input.clone();
+         let mut config = config.clone();
