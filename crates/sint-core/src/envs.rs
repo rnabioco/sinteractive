@@ -15,6 +15,7 @@ use std::hash::{Hash, Hasher};
 use std::io::{self, Write};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
@@ -25,6 +26,9 @@ use crate::state::{atomic_write, StateDir};
 
 /// An environment holding less than this is not worth calling a full copy.
 const COPY_MIN_BYTES: u64 = 100 << 20;
+/// Environments measured at once. The time goes on metadata round trips to
+/// the filesystem, not on CPU.
+const MEASURE_THREADS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -187,8 +191,9 @@ fn package_hash(env: &Path) -> Option<String> {
     Some(format!("{:016x}", h.finish()))
 }
 
-/// What is at `path`, if it is an environment.
-pub fn inspect(path: &Path, layout: &Layout) -> Option<Env> {
+/// What is at `path`, if it is an environment. Sizes are left at zero: they
+/// take a walk of it, which [`measure_all`] does.
+fn classify(path: &Path, layout: &Layout) -> Option<Env> {
     let meta = fs::symlink_metadata(path).ok().filter(|m| m.is_dir())?;
     let marker = path.join("conda-meta").join("pixi");
     let global = path.parent() == Some(layout.pixi_home.join("envs").as_path());
@@ -201,7 +206,11 @@ pub fn inspect(path: &Path, layout: &Layout) -> Option<Env> {
         Kind::PixiExec
     } else if venv {
         Kind::Venv
-    } else if hollow || marker.is_file() {
+    } else if hollow
+        || marker.is_file()
+        // Older pixi wrote no marker, and a purge can take it.
+        || (in_envs_position(path) && package_hash(path).is_some())
+    {
         Kind::Pixi
     } else {
         return None;
@@ -224,24 +233,52 @@ pub fn inspect(path: &Path, layout: &Layout) -> Option<Env> {
     let orphan =
         kind == Kind::Pixi && !beside && manifest.as_deref().is_some_and(|m| is_gone(Path::new(m)));
 
-    let mut size = Size::default();
-    measure(path, &mut HashSet::new(), &mut size);
     Some(Env {
         path: path.to_string_lossy().into_owned(),
         kind,
         manifest,
         installed_epoch: fs::metadata(&marker).map_or(meta.mtime(), |m| m.mtime()),
-        bytes: size.bytes,
-        exclusive_bytes: size.exclusive,
-        files: size.files,
+        bytes: 0,
+        exclusive_bytes: 0,
+        files: 0,
         orphan,
         hollow,
         packages: package_hash(path),
     })
 }
 
+/// Fill in the sizes, several environments at a time.
+fn measure_all(envs: &mut [Env]) {
+    let next = AtomicUsize::new(0);
+    let paths: Vec<&str> = envs.iter().map(|e| e.path.as_str()).collect();
+    let sizes: Vec<(usize, Size)> = std::thread::scope(|scope| {
+        let worker = || {
+            let mut done = Vec::new();
+            loop {
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(path) = paths.get(i) else {
+                    return done;
+                };
+                let mut size = Size::default();
+                measure(Path::new(path), &mut HashSet::new(), &mut size);
+                done.push((i, size));
+            }
+        };
+        let threads: Vec<_> = (0..MEASURE_THREADS).map(|_| scope.spawn(worker)).collect();
+        threads
+            .into_iter()
+            .flat_map(|t| t.join().expect("a measuring thread panicked"))
+            .collect()
+    });
+    for (i, size) in sizes {
+        envs[i].bytes = size.bytes;
+        envs[i].exclusive_bytes = size.exclusive;
+        envs[i].files = size.files;
+    }
+}
+
 fn walk(path: &Path, layout: &Layout, out: &mut Vec<Env>) {
-    if let Some(env) = inspect(path, layout) {
+    if let Some(env) = classify(path, layout) {
         out.push(env);
         return;
     }
@@ -272,6 +309,7 @@ pub fn build(layout: &Layout, now: i64) -> EnvIndex {
     }
     envs.sort_by(|a, b| a.path.cmp(&b.path));
     envs.dedup_by(|a, b| a.path == b.path);
+    measure_all(&mut envs);
     EnvIndex {
         generated_epoch: now,
         envs,
@@ -371,7 +409,7 @@ fn workspace_of(e: &Env) -> Option<PathBuf> {
     beside.or(recorded).map(Path::to_path_buf)
 }
 
-/// Re-inspect each selected environment and, when `delete`, remove those
+/// Look at each selected environment again and, when `delete`, remove those
 /// still selected and not in use. `busy` holds the working directories of
 /// queued jobs and the executables of running processes.
 pub fn clean(
@@ -385,9 +423,13 @@ pub fn clean(
     let mut out = Vec::new();
     for old in index.envs.iter().filter(|e| select.matches(e, now)) {
         let path = Path::new(&old.path);
-        let Some(env) = inspect(path, layout).filter(|e| select.matches(e, now)) else {
+        let Some(mut env) = classify(path, layout).filter(|e| select.matches(e, now)) else {
             continue;
         };
+        // Sizes are the index's: measuring again would take as long as it did.
+        env.bytes = old.bytes;
+        env.exclusive_bytes = old.exclusive_bytes;
+        env.files = old.files;
         let workspace = workspace_of(&env);
         let in_use = busy
             .iter()
@@ -492,6 +534,18 @@ mod tests {
             Kind::PixiGlobal
         );
         assert_eq!(found(&index, &root.join("py/.venv")).kind, Kind::Venv);
+    }
+
+    #[test]
+    fn an_environment_without_a_marker_is_listed_and_measured() {
+        let tmp = tempfile::tempdir().unwrap();
+        let env = tmp.path().join("old/.pixi/envs/default");
+        put(&env.join("conda-meta/jq-1.0.json"), "{}");
+        let index = build(&layout(tmp.path()), 0);
+        let e = found(&index, &env);
+        assert_eq!((e.kind, e.orphan), (Kind::Pixi, false));
+        assert_eq!(e.files, 2);
+        assert!(e.bytes > 0);
     }
 
     #[test]

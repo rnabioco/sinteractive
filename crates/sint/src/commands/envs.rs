@@ -46,7 +46,7 @@ fn submit_reindex(ctx: &Ctx, json: bool) -> Result<i32> {
         "-t",
         "04:00:00",
         "-c",
-        "1",
+        "4",
         "--mem=4G",
         "--wrap",
         &wrap,
