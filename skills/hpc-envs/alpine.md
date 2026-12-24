@@ -73,19 +73,15 @@ used. An old environment or cache ends up with holes, or as a directory tree
 with no files in it, and nothing reports it. Do not `touch` files to keep them:
 CURC treats that as circumvention.
 
-List the empty skeletons, which are safe to remove:
+`sinteractive envs` finds the empty skeletons (`hollow`) and the environments
+due for a rebuild, here taken as older than 60 days:
 
 ```bash
-for e in /scratch/alpine/$USER/pixi-envs/*/envs/*/; do
-  [ -z "$(find "$e" -type f -print -quit)" ] && echo "$e"
-done
+sinteractive envs reindex
+sinteractive envs clean --hollow --older-than 60d    # lists; --yes removes
 ```
 
-Treat an environment older than 60 days as due for a rebuild:
-
-```bash
-find /scratch/alpine/$USER/pixi-envs -maxdepth 5 -path '*/conda-meta/pixi' -mtime +60
-```
+A partly purged environment is not flagged, which is why age matters.
 
 Rebuild the cache along with the environment: a new environment hard-linked
 from an old cache may inherit the old files' age. Do this in a job, with none
