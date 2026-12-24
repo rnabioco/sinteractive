@@ -26,9 +26,9 @@ use crate::state::{atomic_write, StateDir};
 
 /// An environment holding less than this is not worth calling a full copy.
 const COPY_MIN_BYTES: u64 = 100 << 20;
-/// Environments measured at once. The time goes on metadata round trips to
+/// Environments measured or deleted at once. The time goes on round trips to
 /// the filesystem, not on CPU.
-const MEASURE_THREADS: usize = 16;
+const IO_THREADS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -247,34 +247,56 @@ fn classify(path: &Path, layout: &Layout) -> Option<Env> {
     })
 }
 
-/// Fill in the sizes, several environments at a time.
-fn measure_all(envs: &mut [Env]) {
+/// `f` over every item, several at a time, results in the items' order. Both
+/// measuring and deleting spend their time waiting on the filesystem.
+fn in_parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
-    let paths: Vec<&str> = envs.iter().map(|e| e.path.as_str()).collect();
-    let sizes: Vec<(usize, Size)> = std::thread::scope(|scope| {
+    let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
         let worker = || {
             let mut done = Vec::new();
             loop {
                 let i = next.fetch_add(1, Ordering::Relaxed);
-                let Some(path) = paths.get(i) else {
+                let Some(item) = items.get(i) else {
                     return done;
                 };
-                let mut size = Size::default();
-                measure(Path::new(path), &mut HashSet::new(), &mut size);
-                done.push((i, size));
+                done.push((i, f(item)));
             }
         };
-        let threads: Vec<_> = (0..MEASURE_THREADS).map(|_| scope.spawn(worker)).collect();
+        let threads: Vec<_> = (0..IO_THREADS).map(|_| scope.spawn(worker)).collect();
         threads
             .into_iter()
-            .flat_map(|t| t.join().expect("a measuring thread panicked"))
+            .flat_map(|t| t.join().expect("a filesystem thread panicked"))
             .collect()
     });
-    for (i, size) in sizes {
-        envs[i].bytes = size.bytes;
-        envs[i].exclusive_bytes = size.exclusive;
-        envs[i].files = size.files;
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, r)| r).collect()
+}
+
+/// Fill in the sizes.
+fn measure_all(envs: &mut [Env]) {
+    let sizes = in_parallel(envs, |e| {
+        let mut size = Size::default();
+        measure(Path::new(&e.path), &mut HashSet::new(), &mut size);
+        size
+    });
+    for (env, size) in envs.iter_mut().zip(sizes) {
+        env.bytes = size.bytes;
+        env.exclusive_bytes = size.exclusive;
+        env.files = size.files;
     }
+}
+
+/// Delete one environment and the directories it leaves empty.
+fn remove(path: &Path) -> std::io::Result<()> {
+    fs::remove_dir_all(path)?;
+    // A detached workspace leaves `<name>-<hash>/envs` behind; `remove_dir`
+    // only takes them when empty, so of several siblings the last one does.
+    for dir in path.ancestors().skip(1).take(2) {
+        if name_of(dir) == ".pixi" || fs::remove_dir(dir).is_err() {
+            break;
+        }
+    }
+    Ok(())
 }
 
 fn walk(path: &Path, layout: &Layout, out: &mut Vec<Env>) {
@@ -434,24 +456,24 @@ pub fn clean(
         let in_use = busy
             .iter()
             .find(|b| b.starts_with(path) || workspace.as_ref().is_some_and(|w| b.starts_with(w)));
-        let mut kept = in_use.map(|b| format!("in use: {}", b.display()));
-        let mut removed = false;
-        if delete && kept.is_none() {
-            match fs::remove_dir_all(path) {
-                Ok(()) => {
-                    removed = true;
-                    // A detached workspace leaves `<name>-<hash>/envs` behind;
-                    // `remove_dir` only takes them when empty.
-                    for dir in path.ancestors().skip(1).take(2) {
-                        if name_of(dir) == ".pixi" || fs::remove_dir(dir).is_err() {
-                            break;
-                        }
-                    }
-                }
-                Err(e) => kept = Some(e.to_string()),
+        let kept = in_use.map(|b| format!("in use: {}", b.display()));
+        out.push(Cleaned {
+            env,
+            removed: false,
+            kept,
+        });
+    }
+    if delete {
+        let results = in_parallel(&out, |c| {
+            c.kept.is_none().then(|| remove(Path::new(&c.env.path)))
+        });
+        for (cleaned, result) in out.iter_mut().zip(results) {
+            match result {
+                Some(Ok(())) => cleaned.removed = true,
+                Some(Err(e)) => cleaned.kept = Some(e.to_string()),
+                None => {}
             }
         }
-        out.push(Cleaned { env, removed, kept });
     }
     out.sort_by(|a, b| {
         b.env
