@@ -14,6 +14,7 @@ pub mod cancel;
 pub mod common;
 pub mod doctor;
 pub mod ensure;
+pub mod envs;
 pub mod events;
 pub mod exec;
 pub mod hook;
@@ -52,6 +53,7 @@ pub fn dispatch(command: Command) -> Result<i32> {
         Command::Monitor(args) => monitor::run(args),
         Command::Quota(args) => quota::run(args),
         Command::Scratch(args) => scratch::run(args),
+        Command::Envs(args) => envs::run(args),
         Command::Worktree(args) => worktree::run(args),
         Command::Doctor(args) => doctor::run(args),
         Command::Session(c) => session(c.command),

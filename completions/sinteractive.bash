@@ -49,6 +49,9 @@ _sinteractive() {
             sinteractive,ensure)
                 cmd="sinteractive__subcmd__ensure"
                 ;;
+            sinteractive,envs)
+                cmd="sinteractive__subcmd__envs"
+                ;;
             sinteractive,events)
                 cmd="sinteractive__subcmd__events"
                 ;;
@@ -211,6 +214,30 @@ _sinteractive() {
             sinteractive__subcmd__claude__subcmd__hook__subcmd__help,worktree-remove)
                 cmd="sinteractive__subcmd__claude__subcmd__hook__subcmd__help__subcmd__worktree__subcmd__remove"
                 ;;
+            sinteractive__subcmd__envs,clean)
+                cmd="sinteractive__subcmd__envs__subcmd__clean"
+                ;;
+            sinteractive__subcmd__envs,help)
+                cmd="sinteractive__subcmd__envs__subcmd__help"
+                ;;
+            sinteractive__subcmd__envs,ls)
+                cmd="sinteractive__subcmd__envs__subcmd__ls"
+                ;;
+            sinteractive__subcmd__envs,reindex)
+                cmd="sinteractive__subcmd__envs__subcmd__reindex"
+                ;;
+            sinteractive__subcmd__envs__subcmd__help,clean)
+                cmd="sinteractive__subcmd__envs__subcmd__help__subcmd__clean"
+                ;;
+            sinteractive__subcmd__envs__subcmd__help,help)
+                cmd="sinteractive__subcmd__envs__subcmd__help__subcmd__help"
+                ;;
+            sinteractive__subcmd__envs__subcmd__help,ls)
+                cmd="sinteractive__subcmd__envs__subcmd__help__subcmd__ls"
+                ;;
+            sinteractive__subcmd__envs__subcmd__help,reindex)
+                cmd="sinteractive__subcmd__envs__subcmd__help__subcmd__reindex"
+                ;;
             sinteractive__subcmd__gen,completions)
                 cmd="sinteractive__subcmd__gen__subcmd__completions"
                 ;;
@@ -267,6 +294,9 @@ _sinteractive() {
                 ;;
             sinteractive__subcmd__help,ensure)
                 cmd="sinteractive__subcmd__help__subcmd__ensure"
+                ;;
+            sinteractive__subcmd__help,envs)
+                cmd="sinteractive__subcmd__help__subcmd__envs"
                 ;;
             sinteractive__subcmd__help,events)
                 cmd="sinteractive__subcmd__help__subcmd__events"
@@ -366,6 +396,15 @@ _sinteractive() {
                 ;;
             sinteractive__subcmd__help__subcmd__claude__subcmd__hook,worktree-remove)
                 cmd="sinteractive__subcmd__help__subcmd__claude__subcmd__hook__subcmd__worktree__subcmd__remove"
+                ;;
+            sinteractive__subcmd__help__subcmd__envs,clean)
+                cmd="sinteractive__subcmd__help__subcmd__envs__subcmd__clean"
+                ;;
+            sinteractive__subcmd__help__subcmd__envs,ls)
+                cmd="sinteractive__subcmd__help__subcmd__envs__subcmd__ls"
+                ;;
+            sinteractive__subcmd__help__subcmd__envs,reindex)
+                cmd="sinteractive__subcmd__help__subcmd__envs__subcmd__reindex"
                 ;;
             sinteractive__subcmd__help__subcmd__gen,completions)
                 cmd="sinteractive__subcmd__help__subcmd__gen__subcmd__completions"
@@ -602,7 +641,7 @@ _sinteractive() {
 
     case "${cmd}" in
         sinteractive)
-            opts="-p -t -j -m -n -l -a -h -V --node --partition --time --threads --mem --name --mouse --no-mouse --detach --json --status --refresh --list --ensure --attach --cancel --check-quota --agent-context --install-claude --help --version launch attach list status cancel queue monitor quota scratch worktree doctor session claude gen ensure peek send events refresh snapshot agent-context hook statusline mcp install-claude completions man schema __job __attach __popup __pane-cwd help"
+            opts="-p -t -j -m -n -l -a -h -V --node --partition --time --threads --mem --name --mouse --no-mouse --detach --json --status --refresh --list --ensure --attach --cancel --check-quota --agent-context --install-claude --help --version launch attach list status cancel queue monitor quota scratch envs worktree doctor session claude gen ensure peek send events refresh snapshot agent-context hook statusline mcp install-claude completions man schema __job __attach __popup __pane-cwd help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1337,6 +1376,136 @@ _sinteractive() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        sinteractive__subcmd__envs)
+            opts="-h --help reindex ls clean help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__clean)
+            opts="-h --orphans --hollow --older-than --yes --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --older-than)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__help)
+            opts="reindex ls clean help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__help__subcmd__clean)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__help__subcmd__help)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__help__subcmd__ls)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__help__subcmd__reindex)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__ls)
+            opts="-h --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__envs__subcmd__reindex)
+            opts="-h --run --json --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         sinteractive__subcmd__events)
             opts="-h --follow --since --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
@@ -1482,7 +1651,7 @@ _sinteractive() {
             return 0
             ;;
         sinteractive__subcmd__help)
-            opts="launch attach list status cancel queue monitor quota scratch worktree doctor session claude gen ensure peek send events refresh snapshot agent-context hook statusline mcp install-claude completions man schema __job __attach __popup __pane-cwd help"
+            opts="launch attach list status cancel queue monitor quota scratch envs worktree doctor session claude gen ensure peek send events refresh snapshot agent-context hook statusline mcp install-claude completions man schema __job __attach __popup __pane-cwd help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1792,6 +1961,62 @@ _sinteractive() {
         sinteractive__subcmd__help__subcmd__ensure)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__help__subcmd__envs)
+            opts="reindex ls clean"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__help__subcmd__envs__subcmd__clean)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__help__subcmd__envs__subcmd__ls)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        sinteractive__subcmd__help__subcmd__envs__subcmd__reindex)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
             fi

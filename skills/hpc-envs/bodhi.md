@@ -37,24 +37,6 @@ pixi info | grep 'Cache dir'; uv cache dir
 - **No `cp -r` of an environment.** That is a full copy; install from the
   lockfile instead.
 
-## Finding orphans
-
-An environment records the manifest it was built from. List those whose
-manifest is gone. This walks the whole tree, so run it in a job
-(`hpc-compute`):
-
-```bash
-find "$HOME" -path '*/envs/*/conda-meta/pixi' 2>/dev/null |
-while read -r f; do
-  m=$(jq -r .manifest_path "$f")
-  [ -e "$m" ] || echo "${f%/conda-meta/pixi}  (was $m)"
-done
-```
-
-A project that was moved shows up too: check for a manifest beside `.pixi`
-before calling it an orphan. The age of `conda-meta/pixi` is the last install,
-not the last use.
-
 ## Cleaning
 
 Remove old environments **first**, then caches. Clearing a cache that

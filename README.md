@@ -124,6 +124,7 @@ A bare `sinteractive` launches; everything else is a subcommand
 | `queue [--all] [--watch]` | Your job queue: running, pending (with reasons), and recent history |
 | `monitor [TARGET\|HOST] [--live] [--once]` | Live CPU/GPU/process view of a session's node, or any host; `--once` prints one sample of this host and exits |
 | `quota [check]` | Storage quota (Bodhi daemons) |
+| `envs reindex\|ls\|clean` | Find pixi and uv environments; remove orphaned, purged or old ones (lists unless `--yes`) |
 | `doctor [--nodes]` | Check this install and, optionally, every compute node |
 
 ### Driving a session from outside

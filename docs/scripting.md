@@ -228,7 +228,7 @@ shell, and never `pip install` into the system Python.
 `hpc-envs` covers the life of a pixi or uv environment: reuse one before
 creating another, keep the cache where it can be hard-linked (and on Alpine,
 keep everything on scratch), run jobs without installing, and find the orphaned
-or purged leftovers.
+or purged leftovers with `sinteractive envs`.
 
 `slurm-batch` covers work that is per-sample rather than a single command:
 `sbatch` scripts, arrays and why to throttle them with `%N`, dependency

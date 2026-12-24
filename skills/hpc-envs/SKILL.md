@@ -102,5 +102,25 @@ pixi clean -e ENV     # one of them
 
 Removing an environment someone may still use is the user's decision: list what
 you would remove, with its age and size, and ask. Remove only what a lockfile
-can rebuild, and nothing a running or queued job is using. Neither tool prunes
-across projects, so the cluster file says how to find the leftovers.
+can rebuild, and nothing a running or queued job is using.
+
+## Leftovers
+
+Neither tool prunes across projects. `sinteractive envs` does:
+
+```bash
+sinteractive envs reindex    # a batch job: finds every environment
+sinteractive envs ls         # size, files, age, flags (--json)
+sinteractive envs clean --orphans --hollow          # lists only
+sinteractive envs clean --older-than 60d --yes      # deletes
+```
+
+`clean` takes pixi workspace environments only, looks at each again before
+removing it, and keeps any a queued job or local process is using. Run it
+without `--yes` first, show the user the list, and add `--yes` only when they
+agree. `OWN` is what removal is sure to free; `AGE` is since the last install,
+not the last use.
+
+Flags: `orphan` (manifest gone), `hollow` (no files), `copy` (not hard-linked
+to a cache), `duplicate` (same packages as another), `misplaced` (on Alpine,
+under `/home` or `/projects`).
