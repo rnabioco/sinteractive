@@ -153,6 +153,8 @@ pub enum Command {
     Quota(QuotaArgs),
     /// Scratch directories you can list and clean by age: new, ls, clean
     Scratch(ScratchArgs),
+    /// pixi and uv environments: find leftovers and remove them: reindex, ls, clean
+    Envs(EnvsArgs),
     /// Worktrees whose work has landed: ls, prune, audit
     Worktree(WorktreeArgs),
     /// Check this install and, optionally, every compute node
@@ -542,6 +544,50 @@ pub enum ScratchCommand {
         /// Only directories created more than this long ago
         #[arg(long, value_name = "AGE", default_value = "14d")]
         older_than: String,
+        /// Actually delete (the default only lists what would go)
+        #[arg(long)]
+        yes: bool,
+        /// Machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Args, Debug, Clone)]
+pub struct EnvsArgs {
+    #[command(subcommand)]
+    pub command: EnvsCommand,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum EnvsCommand {
+    /// Find every environment, as a batch job (a walk of home takes a while)
+    Reindex {
+        /// Walk here and now (what the job runs)
+        #[arg(long, hide = true)]
+        run: bool,
+        /// Machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+    /// List environments: size, files, age since install, and flags
+    Ls {
+        /// Machine-readable JSON output
+        #[arg(long)]
+        json: bool,
+    },
+    /// Remove pixi workspace environments; lists them unless --yes
+    #[command(group = clap::ArgGroup::new("select").required(true).multiple(true))]
+    Clean {
+        /// Those whose manifest is gone
+        #[arg(long, group = "select")]
+        orphans: bool,
+        /// Those a purge left as directories with no files
+        #[arg(long, group = "select")]
+        hollow: bool,
+        /// Those installed longer ago than AGE (`60d`, `12w`)
+        #[arg(long, value_name = "AGE", group = "select")]
+        older_than: Option<String>,
         /// Actually delete (the default only lists what would go)
         #[arg(long)]
         yes: bool,

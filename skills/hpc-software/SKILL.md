@@ -57,6 +57,9 @@ session works in every allocation — but *where* they and their caches may
 live differs per cluster (Alpine's 2 GB `$HOME` forbids it; see the cluster
 file and `hpc-storage`).
 
+Before creating, rebuilding or removing an environment, read `hpc-envs`: most
+of the time one that already exists will do.
+
 **Never `pip install` into the system Python.** It is not writable, and
 `--user` puts packages on a path every job inherits, which turns one
 project's pin into every project's problem. Use a project environment.

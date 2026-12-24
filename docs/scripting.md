@@ -184,9 +184,9 @@ are removed when their `hpc-*` successor is installed. Exit codes: 0 done,
 1 no assets found, 2 a settings file was refused (everything else was still
 installed).
 
-**Eight [skills](https://code.claude.com/docs/en/skills)** teach agents how work
+**Eleven [skills](https://code.claude.com/docs/en/skills)** teach agents how work
 is done here. Skills load on demand from their descriptions, so an agent picks
-up the one the task calls for rather than carrying all eight. The three `hpc-*`
+up the one the task calls for rather than carrying all of them. The four `hpc-*`
 skills go one step further: their SKILL.md holds the rules shared by both
 clusters this tool runs on and delegates the rest to an `alpine.md` or
 `bodhi.md` beside it, so the agent reads the system it is actually on and is
@@ -224,6 +224,11 @@ around 137 preinstalled bioinformatics packages under Tcl modules, Alpine a
 general-HPC Lmod hierarchy — then a container, then `pixi`/`uv` for the
 remainder. Pin the version, load inside the job script rather than the login
 shell, and never `pip install` into the system Python.
+
+`hpc-envs` covers the life of a pixi or uv environment: reuse one before
+creating another, keep the cache where it can be hard-linked (and on Alpine,
+keep everything on scratch), run jobs without installing, and find the orphaned
+or purged leftovers with `sinteractive envs`.
 
 `slurm-batch` covers work that is per-sample rather than a single command:
 `sbatch` scripts, arrays and why to throttle them with `%N`, dependency

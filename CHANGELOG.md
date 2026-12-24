@@ -8,6 +8,21 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `sinteractive envs reindex|ls|clean`: an index of pixi and uv environments
+  with flags for orphaned, purged, full-copy, duplicated and (Alpine)
+  misplaced ones, and removal of pixi workspace environments. `clean` lists
+  unless `--yes` is given.
+- Claude Code skill `hpc-envs`: where pixi and uv environments and caches live
+  on Bodhi and Alpine, reusing one before creating another, sharing across
+  worktrees, and finding orphaned or purged ones.
+
+### Fixed
+
+- Skills: the Alpine notes no longer put environments in `/projects`, and give
+  the scratch purge as 90 days from creation rather than from last use.
+
 ## [1.11.1] - 2026-11-18
 
 ### Fixed

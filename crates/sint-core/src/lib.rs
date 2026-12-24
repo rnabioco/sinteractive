@@ -11,6 +11,7 @@
 //! - [`state`]    — `~/.cache/sinteractive/<jobid>.json`, `.poke`, atomic writes
 //! - [`notices`]  — `<jobid>.notices` (TSV `kind\ttext`) and its producers
 //! - [`events`]   — `<jobid>.events.ndjson`, the per-session event log
+//! - [`envs`]     — the cached index of pixi and uv environments, and leftovers
 //! - [`quota`]    — Bodhi quota daemons and `quota.json`
 //! - [`usage`]    — the cached index of what is using the quota
 //! - [`scratch`]  — manifested scratch directories, listed and cleaned by age
@@ -27,6 +28,7 @@
 
 pub mod color;
 pub mod config;
+pub mod envs;
 pub mod events;
 pub mod joblimit;
 pub mod maint;

@@ -34,20 +34,17 @@ singularity exec --bind /scratch/alpine:/scratch/alpine,/projects:/projects \
   image.sif command ...
 ```
 
-## Environments and caches must not live in `$HOME`
+## Environments and caches go on scratch only
 
-`$HOME` is 2 GB on Alpine. Put project environments in `/projects/$USER` or
-on scratch, and point the caches at scratch before the first install:
+Not `$HOME` (2 GB) and not `/projects` (backed up): pixi and uv environments,
+caches and tool installs all belong under `/scratch/alpine/$USER`, with only
+manifests and lockfiles in `/projects`. Set this up **before the first
+install**; `alpine.md` in the `hpc-envs` skill has the settings. Cargo too:
 
 ```bash
-export UV_CACHE_DIR=/scratch/alpine/$USER/.cache/uv
-export PIXI_CACHE_DIR=/scratch/alpine/$USER/.cache/pixi
 export CARGO_HOME=/scratch/alpine/$USER/software/rust/cargo
 export RUSTUP_HOME=/scratch/alpine/$USER/software/rust/rustup
 ```
-
-(Bodhi's assumption that `$HOME` is the roomy shared place is exactly wrong
-here — see `hpc-storage`.)
 
 ## Builds
 

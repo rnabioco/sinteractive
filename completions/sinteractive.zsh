@@ -280,6 +280,82 @@ esac
     ;;
 esac
 ;;
+(envs)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+":: :_sinteractive__subcmd__envs_commands" \
+"*::: :->envs" \
+&& ret=0
+
+    case $state in
+    (envs)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sinteractive-envs-command-$line[1]:"
+        case $line[1] in
+            (reindex)
+_arguments "${_arguments_options[@]}" : \
+'--run[Walk here and now (what the job runs)]' \
+'--json[Machine-readable JSON output]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(ls)
+_arguments "${_arguments_options[@]}" : \
+'--json[Machine-readable JSON output]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(clean)
+_arguments "${_arguments_options[@]}" : \
+'--older-than=[Those installed longer ago than AGE (\`60d\`, \`12w\`)]:AGE:_default' \
+'--orphans[Those whose manifest is gone]' \
+'--hollow[Those a purge left as directories with no files]' \
+'--yes[Actually delete (the default only lists what would go)]' \
+'--json[Machine-readable JSON output]' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_sinteractive__subcmd__envs__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sinteractive-envs-help-command-$line[1]:"
+        case $line[1] in
+            (reindex)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(ls)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(clean)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
 (worktree)
 _arguments "${_arguments_options[@]}" : \
 '-h[Print help]' \
@@ -1119,6 +1195,34 @@ _arguments "${_arguments_options[@]}" : \
     ;;
 esac
 ;;
+(envs)
+_arguments "${_arguments_options[@]}" : \
+":: :_sinteractive__subcmd__help__subcmd__envs_commands" \
+"*::: :->envs" \
+&& ret=0
+
+    case $state in
+    (envs)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:sinteractive-help-envs-command-$line[1]:"
+        case $line[1] in
+            (reindex)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(ls)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(clean)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
 (worktree)
 _arguments "${_arguments_options[@]}" : \
 ":: :_sinteractive__subcmd__help__subcmd__worktree_commands" \
@@ -1424,6 +1528,7 @@ _sinteractive_commands() {
 'monitor:Live CPU/GPU/process view of a session'\''s node, or any host' \
 'quota:Storage quota (Bodhi quota daemons; unavailable on other clusters)' \
 'scratch:Scratch directories you can list and clean by age\: new, ls, clean' \
+'envs:pixi and uv environments\: find leftovers and remove them\: reindex, ls, clean' \
 'worktree:Worktrees whose work has landed\: ls, prune, audit' \
 'doctor:Check this install and, optionally, every compute node' \
 'session:Drive a session from outside\: ensure, peek, send, events' \
@@ -1703,6 +1808,61 @@ _sinteractive__subcmd__ensure_commands() {
     local commands; commands=()
     _describe -t commands 'sinteractive ensure commands' commands "$@"
 }
+(( $+functions[_sinteractive__subcmd__envs_commands] )) ||
+_sinteractive__subcmd__envs_commands() {
+    local commands; commands=(
+'reindex:Find every environment, as a batch job (a walk of home takes a while)' \
+'ls:List environments\: size, files, age since install, and flags' \
+'clean:Remove pixi workspace environments; lists them unless --yes' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sinteractive envs commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__clean_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__clean_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs clean commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__help_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__help_commands() {
+    local commands; commands=(
+'reindex:Find every environment, as a batch job (a walk of home takes a while)' \
+'ls:List environments\: size, files, age since install, and flags' \
+'clean:Remove pixi workspace environments; lists them unless --yes' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'sinteractive envs help commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__help__subcmd__clean_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__help__subcmd__clean_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs help clean commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__help__subcmd__help_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs help help commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__help__subcmd__ls_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__help__subcmd__ls_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs help ls commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__help__subcmd__reindex_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__help__subcmd__reindex_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs help reindex commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__ls_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__ls_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs ls commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__envs__subcmd__reindex_commands] )) ||
+_sinteractive__subcmd__envs__subcmd__reindex_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive envs reindex commands' commands "$@"
+}
 (( $+functions[_sinteractive__subcmd__events_commands] )) ||
 _sinteractive__subcmd__events_commands() {
     local commands; commands=()
@@ -1775,6 +1935,7 @@ _sinteractive__subcmd__help_commands() {
 'monitor:Live CPU/GPU/process view of a session'\''s node, or any host' \
 'quota:Storage quota (Bodhi quota daemons; unavailable on other clusters)' \
 'scratch:Scratch directories you can list and clean by age\: new, ls, clean' \
+'envs:pixi and uv environments\: find leftovers and remove them\: reindex, ls, clean' \
 'worktree:Worktrees whose work has landed\: ls, prune, audit' \
 'doctor:Check this install and, optionally, every compute node' \
 'session:Drive a session from outside\: ensure, peek, send, events' \
@@ -1924,6 +2085,30 @@ _sinteractive__subcmd__help__subcmd__doctor_commands() {
 _sinteractive__subcmd__help__subcmd__ensure_commands() {
     local commands; commands=()
     _describe -t commands 'sinteractive help ensure commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__help__subcmd__envs_commands] )) ||
+_sinteractive__subcmd__help__subcmd__envs_commands() {
+    local commands; commands=(
+'reindex:Find every environment, as a batch job (a walk of home takes a while)' \
+'ls:List environments\: size, files, age since install, and flags' \
+'clean:Remove pixi workspace environments; lists them unless --yes' \
+    )
+    _describe -t commands 'sinteractive help envs commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__help__subcmd__envs__subcmd__clean_commands] )) ||
+_sinteractive__subcmd__help__subcmd__envs__subcmd__clean_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive help envs clean commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__help__subcmd__envs__subcmd__ls_commands] )) ||
+_sinteractive__subcmd__help__subcmd__envs__subcmd__ls_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive help envs ls commands' commands "$@"
+}
+(( $+functions[_sinteractive__subcmd__help__subcmd__envs__subcmd__reindex_commands] )) ||
+_sinteractive__subcmd__help__subcmd__envs__subcmd__reindex_commands() {
+    local commands; commands=()
+    _describe -t commands 'sinteractive help envs reindex commands' commands "$@"
 }
 (( $+functions[_sinteractive__subcmd__help__subcmd__events_commands] )) ||
 _sinteractive__subcmd__help__subcmd__events_commands() {

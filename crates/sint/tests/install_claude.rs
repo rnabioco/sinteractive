@@ -64,6 +64,7 @@ fn fresh_install_creates_skills_hooks_settings_and_mcp() {
         "hpc-compute",
         "hpc-software",
         "hpc-storage",
+        "hpc-envs",
         "slurm-batch",
         "slurm-discovery",
         "git-workflow",

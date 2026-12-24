@@ -124,6 +124,7 @@ A bare `sinteractive` launches; everything else is a subcommand
 | `queue [--all] [--watch]` | Your job queue: running, pending (with reasons), and recent history |
 | `monitor [TARGET\|HOST] [--live] [--once]` | Live CPU/GPU/process view of a session's node, or any host; `--once` prints one sample of this host and exits |
 | `quota [check]` | Storage quota (Bodhi daemons) |
+| `envs reindex\|ls\|clean` | Find pixi and uv environments; remove orphaned, purged or old ones (lists unless `--yes`) |
 | `doctor [--nodes]` | Check this install and, optionally, every compute node |
 
 ### Driving a session from outside
@@ -373,8 +374,9 @@ sinteractive claude install   # from any installed copy
 make claude-install           # equivalent, from a checkout
 ```
 
-This installs the nine skills (`hpc-compute`, `slurm-discovery`, `hpc-storage`,
-`hpc-software`, `slurm-batch`, `git-workflow`, `model-routing`, and the forked
+This installs the eleven skills (`hpc-compute`, `slurm-discovery`, `hpc-storage`,
+`hpc-software`, `hpc-envs`, `slurm-batch`, `git-workflow`, `model-routing`,
+`session-limit`, and the forked
 `land` and `job-watch`, which run on a cheaper model) into `~/.claude/skills/`, then
 registers in your `settings.json` the five hooks (`sinteractive claude hook
 session-start` briefs the agent on the session it is in; `sinteractive claude hook
