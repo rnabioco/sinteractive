@@ -1,7 +1,7 @@
 //! zellij, compiled in.
 //!
 //! This module is zellij's own `src/lib.rs` `main()` and `src/commands.rs`
-//! (v0.46.0, MIT — see `LICENSE-zellij.md` beside this file), vendored by
+//! (v0.46.1, MIT — see `LICENSE-zellij.md` beside this file), vendored by
 //! `scripts/revendor-zellij.sh` as upstream plus `scripts/zellij-embed/*.patch`.
 //! `main` became [`run`], which takes argv instead of reading the process's.
 //! It makes `sinteractive` the zellij client *and* server: the client library
@@ -72,6 +72,10 @@ pub fn run(argv: Vec<String>) -> ! {
         }
         if let Some(Command::Subscribe(subscribe_cli)) = opts.command {
             commands::subscribe_to_session(subscribe_cli, opts.session, config);
+            std::process::exit(0);
+        }
+        if let Some(Command::Events(events_cli)) = opts.command {
+            commands::stream_session_events(events_cli, opts.session);
             std::process::exit(0);
         }
         if let Some(Command::Prompt(prompt_cli)) = opts.command {
@@ -324,6 +328,7 @@ pub fn run(argv: Vec<String>) -> ! {
             .session
             .as_ref()
             .cloned()
+            .or_else(|| commands::session_of_this_pane(1))
             .or_else(|| envs::get_session_name().ok())
         {
             let config = Config::try_from(&opts).ok();
