@@ -12,7 +12,7 @@ df -h /home/$USER /projects/$USER /scratch/alpine/$USER
 | Path | Size | Backed up | What belongs there |
 |---|---|---|---|
 | `/home/$USER` | **2 GB** | — | Dotfiles and almost nothing else. |
-| `/projects/$USER` | 250 GB | yes | Code, repos, configs, environments, results worth keeping. |
+| `/projects/$USER` | 250 GB | yes | Code, repos, configs, lockfiles, results worth keeping. No environments or caches. |
 | `/scratch/alpine/$USER` | ~10 TB | **no** | **All work.** Job working dirs, intermediates, large data. |
 | `/pl/active/<alloc>` | per group | snapshots | PetaLibrary — paid group allocations for long-term data. |
 
@@ -30,14 +30,15 @@ export RUSTUP_HOME=/scratch/alpine/$USER/software/rust/rustup
 
 **All compute work runs out of `/scratch/alpine/$USER`.** It is the GPFS
 parallel filesystem — scratch *is* the fast storage here, built for job I/O.
-It is not backed up, and **files untouched for ~90 days are eligible for
-purge**, so when a run finishes, copy the results worth keeping to
+It is not backed up, and **files are purged 90 days after they were created,
+however recently they were used**, so when a run finishes, copy the results worth keeping to
 `/projects/$USER` (small things) or a PetaLibrary allocation (large things)
 and treat what remains on scratch as disposable.
 
 `/projects/$USER` is small and backed up: the right home for repositories,
-notebooks, environments, and final small outputs — never for the working set
-of a running pipeline.
+notebooks, lockfiles, and final small outputs — never for the working set of a
+running pipeline, and not for environments or caches, which a lockfile can
+rebuild and backup space should not hold (`hpc-envs`).
 
 Node-local `/tmp` on a compute node is only ~63 GB — fine for a tool's small
 temp files, too small for genomics intermediates — and it is that node's

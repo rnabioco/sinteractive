@@ -373,8 +373,9 @@ sinteractive claude install   # from any installed copy
 make claude-install           # equivalent, from a checkout
 ```
 
-This installs the nine skills (`hpc-compute`, `slurm-discovery`, `hpc-storage`,
-`hpc-software`, `slurm-batch`, `git-workflow`, `model-routing`, and the forked
+This installs the eleven skills (`hpc-compute`, `slurm-discovery`, `hpc-storage`,
+`hpc-software`, `hpc-envs`, `slurm-batch`, `git-workflow`, `model-routing`,
+`session-limit`, and the forked
 `land` and `job-watch`, which run on a cheaper model) into `~/.claude/skills/`, then
 registers in your `settings.json` the five hooks (`sinteractive claude hook
 session-start` briefs the agent on the session it is in; `sinteractive claude hook

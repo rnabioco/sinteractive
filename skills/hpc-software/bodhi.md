@@ -36,5 +36,6 @@ singularity exec --bind /beevol:/beevol image.sif command ...
 ## Environments
 
 pixi and uv environments live under `$HOME`, which is shared across every
-node and roomy enough for them here — an environment built once in a session
-works in every allocation without reinstalling.
+node — an environment built once in an allocation works in every other without
+reinstalling. Each one still costs quota, mostly in file count: reuse before
+creating (`hpc-envs`).
