@@ -96,6 +96,9 @@ impl ClientOsApi for Quiet {
     fn connect_to_server(&self, path: &Path) -> io::Result<()> {
         self.0.connect_to_server(path)
     }
+    fn connect_to_running_server(&self, path: &Path) -> io::Result<()> {
+        self.0.connect_to_running_server(path)
+    }
     fn spawn_server(&self, socket_path: &Path, debug: bool) -> Result<(), io::Error> {
         self.0.spawn_server(socket_path, debug)
     }
