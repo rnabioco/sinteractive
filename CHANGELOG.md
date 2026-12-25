@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-24
+
 ### Added
 
 - `sinteractive envs reindex|ls|clean`: an index of pixi and uv environments
@@ -17,6 +19,14 @@ and this project adheres to
 - Claude Code skill `hpc-envs`: where pixi and uv environments and caches live
   on Bodhi and Alpine, reusing one before creating another, sharing across
   worktrees, and finding orphaned or purged ones.
+
+### Changed
+
+- zellij 0.45.1 to 0.46.1.
+
+### Security
+
+- Updated dependencies past RUSTSEC advisories.
 
 ### Fixed
 
@@ -1153,7 +1163,8 @@ First tagged release.
   installers (user, system-wide, and per-node fan-out), and a
   `bodhi-compute` Claude Code skill.
 
-[Unreleased]: https://github.com/rnabioco/sinteractive/compare/v1.11.1...HEAD
+[Unreleased]: https://github.com/rnabioco/sinteractive/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/rnabioco/sinteractive/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/rnabioco/sinteractive/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/rnabioco/sinteractive/compare/v1.10.1...v1.11.0
 [1.8.0]: https://github.com/rnabioco/sinteractive/compare/v1.7.0...v1.8.0
