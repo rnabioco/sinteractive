@@ -49,7 +49,7 @@ SKILLS := $(wildcard skills/*/*.md)
 # its man page to /usr/local/share/man.
 UID := $(shell id -u)
 
-.PHONY: build man completions install install-user install-system claude-install skill-install
+.PHONY: build check-version man completions install install-user install-system claude-install skill-install
 
 build:
 	CARGO_TARGET_DIR=$(TARGET_DIR) cargo build --release -p sint --features "$(FEATURES)"
@@ -68,6 +68,22 @@ completions: $(BIN)
 $(BIN):
 	@echo "error: $(BIN) is not built; run 'make build' first" >&2; exit 1
 
+# An install must not ship a binary left over from an older checkout. A user
+# install builds first (cargo does next to nothing when it is current). A root
+# one must not run cargo, which root may lack and which would leave root-owned
+# files in target/, so it refuses a binary whose version is not Cargo.toml's.
+ifeq ($(UID),0)
+FRESH := check-version
+else
+FRESH := build
+endif
+
+VERSION = $(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+
+check-version: $(BIN)
+	@built="$$($(BIN) --version)"; test "$$built" = "sinteractive $(VERSION)" || { \
+	  echo "error: $(BIN) is '$$built' but this checkout is $(VERSION); run 'make build' (not as root) first" >&2; exit 1; }
+
 ifeq ($(UID),0)
 install: install-system
 else
@@ -81,7 +97,10 @@ define install_share
 	for s in $(SKILLS); do install -D -m 0644 $$s $(1)/$$s || exit 1; done
 endef
 
-install-user: $(BIN) man completions
+# man and completions run from the recipe, not as prerequisites, so that they
+# see the freshly built binary even under `make -j`.
+install-user: $(FRESH)
+	$(MAKE) --no-print-directory man completions
 	mkdir -p $(PREFIX)
 	$(INSTALL_BIN) $(BIN) $(PREFIX)
 	mkdir -p $(MANDIR)
@@ -92,7 +111,8 @@ install-user: $(BIN) man completions
 	cp completions/sinteractive.fish $(FISHCOMPDIR)/sinteractive.fish
 	$(call install_share,$(SHAREDIR))
 
-install-system: $(BIN) man completions
+install-system: $(FRESH)
+	$(MAKE) --no-print-directory man completions
 	$(INSTALL_BIN) $(BIN) /usr/local/bin
 	install -D -m 0644 man/sinteractive.1 /usr/local/share/man/man1/sinteractive.1
 	install -D -m 0644 completions/sinteractive.bash /usr/local/share/bash-completion/completions/sinteractive
@@ -156,7 +176,7 @@ PDSH_RCMD ?= ssh
 require-root:
 	@test "$(UID)" = "0" || { echo "error: this target must be run as root"; exit 1; }
 
-nodes: require-root $(BIN)
+nodes: require-root check-version
 	@if command -v pdsh >/dev/null 2>&1; then \
 	  pdsh -R $(PDSH_RCMD) -w $(NODELIST) \
 	    'install -m 0755 $(abspath $(BIN)) /usr/local/bin/sinteractive.new \
