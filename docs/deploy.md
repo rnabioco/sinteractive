@@ -64,9 +64,13 @@ sudo make install-system      # /usr/local/bin and /usr/local/share
 Both put the binary, man page and completions in place, and the Claude Code
 share tree (`<prefix>/share/sinteractive/{skills,claude}`) beside the binary,
 which is what `sinteractive claude install` reads from when run from an
-installed copy rather than a checkout. `make install` refuses with a hint
-when `target/release/sinteractive` has not been built; the Makefile does not
-fall back to anything else.
+installed copy rather than a checkout.
+
+As a user, `make install` runs `make build` first, so an updated checkout
+never installs the binary an older one left in `target/`. As root it does not
+run cargo: build as yourself first. It refuses with a hint when
+`target/release/sinteractive` is missing or its version is not the one in
+`Cargo.toml`.
 
 The binary is never written over in place. Every running session *is* this
 binary, executing on its compute node as the zellij server, and so is every
