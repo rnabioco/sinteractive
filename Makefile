@@ -49,7 +49,7 @@ SKILLS := $(wildcard skills/*/*.md)
 # its man page to /usr/local/share/man.
 UID := $(shell id -u)
 
-.PHONY: build check-version man completions installinstall-user install-system claude-install skill-install
+.PHONY: build check-version man completions install install-user install-system claude-install skill-install
 
 build:
 	CARGO_TARGET_DIR=$(TARGET_DIR) cargo build --release -p sint --features "$(FEATURES)"
