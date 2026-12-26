@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- `make install` no longer installs a binary left over from an older
+  checkout: as a user it runs `make build` first, and as root (including
+  `make nodes`) it refuses a binary whose version differs from `Cargo.toml`.
+
 ## [1.12.0] - 2026-12-24
 
 ### Added
