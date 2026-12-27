@@ -229,7 +229,7 @@ fn home_dir() -> PathBuf {
 
 /// Locate the directory holding `claude/settings-snippet.json` and `skills/`: an explicit
 /// `SINTERACTIVE_SHARE`, the share dir beside the installed binary
-/// (`bin/../share/sinteractive`), the binary's own directory, then the
+/// (`<prefix>/share/sinteractive`), the binary's own directory, then the
 /// checkout the binary was built in (`target/debug/` and
 /// `target/<triple>/release/` are two or three levels below the root).
 fn find_assets() -> Option<PathBuf> {
@@ -243,6 +243,8 @@ fn find_assets() -> Option<PathBuf> {
         let exe = fs::canonicalize(&exe).unwrap_or(exe);
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("../share/sinteractive"));
+            // `<prefix>/lib/sinteractive/<sha>/`, where `make install` puts it.
+            candidates.push(dir.join("../../../share/sinteractive"));
             candidates.push(dir.to_path_buf());
             let mut up = dir.parent();
             for _ in 0..3 {
@@ -378,33 +380,37 @@ fn exe_command() -> String {
 }
 
 /// The name to register the running binary under. `current_exe()` resolves
-/// symlinks, and `make install` puts each build at `.sinteractive-<sha>`
-/// behind a `sinteractive` symlink — a build that a later install prunes
+/// symlinks, and `make install` puts each build at
+/// `<prefix>/lib/sinteractive/<sha>/sinteractive` behind a
+/// `<prefix>/bin/sinteractive` symlink — a build that a later install prunes
 /// once no session can be running it. A hook registered by the build's own
-/// name would die with it; the symlink is the name that outlives builds, so
-/// when the binary is one of those and the symlink beside it points here,
-/// that is what gets written.
+/// path would die with it; the symlink is the name that outlives builds, so
+/// when the binary is one of those and the symlink points here, that is what
+/// gets written.
 fn stable_exe(exe: &Path) -> PathBuf {
-    let Some(name) = exe.file_name().and_then(OsStr::to_str) else {
-        return exe.to_path_buf();
-    };
-    if !is_versioned_binary_name(name) {
-        return exe.to_path_buf();
-    }
-    let Some(dir) = exe.parent() else {
-        return exe.to_path_buf();
-    };
-    let link = dir.join("sinteractive");
-    match (fs::canonicalize(&link), fs::canonicalize(exe)) {
-        (Ok(a), Ok(b)) if a == b => link,
-        _ => exe.to_path_buf(),
-    }
+    installed_link(exe).unwrap_or_else(|| exe.to_path_buf())
 }
 
-/// `.sinteractive-<hex>`: the name `make install` gives one build.
+fn installed_link(exe: &Path) -> Option<PathBuf> {
+    let build = exe.parent()?;
+    let builds = build.parent()?;
+    let lib = builds.parent()?;
+    let sha = build.file_name()?.to_str()?;
+    if !is_build_id(sha) || builds.file_name()? != "sinteractive" || lib.file_name()? != "lib" {
+        return None;
+    }
+    let link = lib.parent()?.join("bin/sinteractive");
+    (fs::canonicalize(&link).ok()? == fs::canonicalize(exe).ok()?).then_some(link)
+}
+
+fn is_build_id(sha: &str) -> bool {
+    sha.len() >= 6 && sha.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// `.sinteractive-<hex>`: the name installs before `lib/sinteractive/` gave
+/// one build, which settings written then may still carry.
 fn is_versioned_binary_name(name: &str) -> bool {
-    name.strip_prefix(".sinteractive-")
-        .is_some_and(|sha| sha.len() >= 6 && sha.bytes().all(|b| b.is_ascii_hexdigit()))
+    name.strip_prefix(".sinteractive-").is_some_and(is_build_id)
 }
 
 /// Whether a command's program is this binary by one of its names: bare
@@ -1145,17 +1151,25 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let bin = tmp.path().join("bin");
         fs::create_dir_all(&bin).unwrap();
-        let build = bin.join(".sinteractive-e7b8be47c3d6");
-        fs::write(&build, b"x").unwrap();
-        // No symlink yet: the build's own name is all there is.
-        assert_eq!(stable_exe(&build), build);
-        std::os::unix::fs::symlink(".sinteractive-e7b8be47c3d6", bin.join("sinteractive")).unwrap();
-        assert_eq!(stable_exe(&build), bin.join("sinteractive"));
+        let build = |sha: &str| {
+            let dir = tmp.path().join("lib/sinteractive").join(sha);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("sinteractive"), sha).unwrap();
+            dir.join("sinteractive")
+        };
+        let current = build("e7b8be47c3d6");
+        // No symlink yet: the build's own path is all there is.
+        assert_eq!(stable_exe(&current), current);
+        std::os::unix::fs::symlink(
+            "../lib/sinteractive/e7b8be47c3d6/sinteractive",
+            bin.join("sinteractive"),
+        )
+        .unwrap();
+        assert_eq!(stable_exe(&current), bin.join("sinteractive"));
         // A symlink pointing at some other build is not this binary's name.
-        let other = bin.join(".sinteractive-0123456789ab");
-        fs::write(&other, b"y").unwrap();
+        let other = build("0123456789ab");
         assert_eq!(stable_exe(&other), other);
-        // A plain file keeps its name.
+        // A plain file keeps its path.
         let plain = bin.join("sinteractive-dev");
         fs::write(&plain, b"z").unwrap();
         assert_eq!(stable_exe(&plain), plain);
