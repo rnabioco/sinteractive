@@ -23,6 +23,37 @@ pub enum ThemeMode {
     Light,
 }
 
+/// The keyboard mode zellij is in, as far as the bar cares. No zellij types
+/// here: `main.rs` maps `ModeUpdate` onto this.
+///
+/// zellij's own status bar is what normally says which mode holds the keys,
+/// and sinteractive does not load it. Without a word from the bar, a session
+/// that has slipped into scroll mode — a turn of the mouse wheel is enough —
+/// looks exactly like a shell that has stopped taking input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum InputMode {
+    /// Keys go to the focused pane.
+    #[default]
+    Normal,
+    /// `Ctrl+b` was pressed; the next key is a command.
+    Prefix,
+    Scroll,
+    /// Typing a search term (`/` in scroll mode).
+    EnterSearch,
+    Search,
+    Resize,
+    Pane,
+    RenamePane,
+}
+
+impl InputMode {
+    /// A mode that keeps the keyboard until it is left, and so takes the
+    /// bar line over to say what the keys do and how to leave.
+    pub fn is_sticky(self) -> bool {
+        !matches!(self, InputMode::Normal | InputMode::Prefix)
+    }
+}
+
 /// Content rows the monitor panel draws below its accent rule: the job
 /// strip, cpu, mem, and whatever GPU or history rows fit after them — two
 /// resources to a row when the pane is wide enough, so four GPUs fit. The
@@ -85,6 +116,8 @@ pub enum Effect {
 pub struct State {
     pub msg: StatusMsg,
     pub mode: BarMode,
+    /// zellij's keyboard mode, from `ModeUpdate` (the bar instance only).
+    pub input: InputMode,
     pub theme: ThemeMode,
     /// Set once a `StatusMsg` names a palette. The session resolves the mode
     /// from `SINTERACTIVE_THEME`/`COLORFGBG` and knows better than zellij's
