@@ -33,8 +33,8 @@ FEATURES ?= web_server_capability
 # binary executing on a compute node, and on an NFS home (Alpine) unlinking
 # or renaming over a file another node is executing kills that process with
 # SIGBUS the next time it faults a page in. scripts/install-bin.sh puts each
-# build at <bindir>/.sinteractive-<sha> and swaps a symlink, pruning only
-# builds no queued or running job can be using.
+# build at <bindir>/../lib/sinteractive/<sha>/ and swaps a symlink, pruning
+# only builds no queued or running job can be using.
 INSTALL_BIN := bash scripts/install-bin.sh
 
 # Every skill under skills/ ships, discovered rather than listed: adding one

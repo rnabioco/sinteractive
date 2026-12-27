@@ -7,8 +7,16 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
+      # zellij gets its own PR, the crates together since they are pinned to
+      # one version. Even a patch release can add default-on UI that
+      # assets/zellij/config.kdl has to turn off (0.46.1's setup screen), so
+      # read its new options and start a real session before merging. See
+      # also scripts/revendor-zellij.sh.
+      zellij:
+        patterns: ["zellij-*"]
       cargo-minor-patch:
         update-types: [minor, patch]
+        exclude-patterns: ["zellij-*"]
 
   - package-ecosystem: github-actions
     directory: /

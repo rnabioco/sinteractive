@@ -14,10 +14,10 @@
 # ("Bus error (core dumped)"). `install DEST` and `mv NEW DEST` both do
 # that, so neither is used on DEST.
 #
-# Instead each build lands under its own name, DESTDIR/.sinteractive-<id>
-# (<id> = first 12 hex of its sha256, so reinstalling the same build is a
-# no-op), and DESTDIR/sinteractive is a relative symlink swapped into place
-# atomically. std::env::current_exe() resolves through the symlink, so a
+# Instead each build lands in its own directory beside DESTDIR,
+# DESTDIR/../lib/sinteractive/<id>/sinteractive (<id> = first 12 hex of its
+# sha256, so reinstalling the same build is a no-op), and
+# DESTDIR/sinteractive is a symlink swapped into place atomically. std::env::current_exe() resolves through the symlink, so a
 # session keeps spawning helpers from the build it started on rather than
 # mixing zellij client and server versions across an upgrade.
 #
@@ -37,29 +37,38 @@ name=sinteractive
 
 [ -f "$src" ] || { echo "install-bin: $src is not a file" >&2; exit 1; }
 mkdir -p "$dest"
+dest=${dest%/}
+libdir=$(dirname "$dest")/lib/$name
 
 id_of() { sha256sum "$1" | cut -c1-12; }
 
 # A pre-existing regular file is the old, in-place install; sessions are
-# running that inode right now. Give it a versioned name so the symlink can
-# take over its old one without dropping its last link.
+# running that inode right now. Give it a second name (pruned below like any
+# old build) so the symlink can take over without dropping its last link.
 if [ -f "$dest/$name" ] && [ ! -L "$dest/$name" ]; then
   old=".$name-$(id_of "$dest/$name")"
   [ -e "$dest/$old" ] || ln "$dest/$name" "$dest/$old"
 fi
 
 id=$(id_of "$src")
-new=".$name-$id"
-if [ ! -f "$dest/$new" ]; then
-  install -m 0755 "$src" "$dest/$new.tmp.$$"
-  mv -f "$dest/$new.tmp.$$" "$dest/$new"
+new=$libdir/$id/$name
+if [ ! -f "$new" ]; then
+  mkdir -p "$libdir/$id"
+  install -m 0755 "$src" "$new.tmp.$$"
+  mv -f "$new.tmp.$$" "$new"
 fi
 
-# The symlink is relative so the whole directory can move; the swap is a
-# rename, so no reader ever sees a missing `sinteractive`.
-ln -sfn "$new" "$dest/$name.tmp.$$"
+# The link is relative so the whole prefix can move, unless DESTDIR is itself
+# a symlink to somewhere else, where ../lib would not lead back. The swap is
+# a rename, so no reader ever sees a missing `sinteractive`.
+if [ "$(cd -P "$(dirname "$dest")" && pwd)" = "$(dirname "$(cd -P "$dest" && pwd)")" ]; then
+  target=../lib/$name/$id/$name
+else
+  target=$(cd "$libdir/$id" && pwd)/$name
+fi
+ln -sfn "$target" "$dest/$name.tmp.$$"
 mv -Tf "$dest/$name.tmp.$$" "$dest/$name"
-echo "installed $dest/$name -> $new"
+echo "installed $dest/$name -> $target"
 
 # --- prune -----------------------------------------------------------------
 
@@ -77,14 +86,15 @@ earliest_submit() {
   printf '%s' "$min"
 }
 
-# Versioned builds other than the one just linked, newest first.
+# Builds other than the one just linked, newest first. DESTDIR/.sinteractive-*
+# is where builds went before they moved to lib/; those age out the same way.
 older=()
 while IFS= read -r line; do
   older+=("${line#* }")
 done < <(
-  for f in "$dest"/."$name"-????????????; do
+  for f in "$libdir"/????????????/"$name" "$dest"/."$name"-????????????; do
     [ -f "$f" ] || continue
-    [ "$(basename "$f")" = "$new" ] && continue
+    [ "$f" = "$new" ] && continue
     printf '%s %s\n' "$(stat -c %Y "$f")" "$f"
   done | sort -rn
 )
@@ -101,5 +111,6 @@ for f in "${older[@]}"; do
     continue
   fi
   rm -f "$f"
+  case $f in "$libdir"/*) rmdir "$(dirname "$f")" 2>/dev/null || true ;; esac
   echo "pruned $f"
 done

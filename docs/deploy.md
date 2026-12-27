@@ -80,9 +80,10 @@ takes the inode away underneath it: the next page that process faults in
 comes back `ESTALE` and it dies with `SIGBUS` — the server first ("Lost
 connection to the Zellij server"), then the client ("Bus error (core
 dumped)"). So `scripts/install-bin.sh` puts each build at
-`<bindir>/.sinteractive-<sha>` (a no-op for a build already there) and
-swaps `<bindir>/sinteractive`, a relative symlink, into place with a
-rename. `current_exe()` resolves through the symlink, so a session keeps
+`<bindir>/../lib/sinteractive/<sha>/sinteractive` (a no-op for a build
+already there) and swaps `<bindir>/sinteractive`, a symlink, into place with a
+rename. Builds that older installs left as `<bindir>/.sinteractive-<sha>` are
+pruned by the same rules. `current_exe()` resolves through the symlink, so a session keeps
 spawning its helpers from the build it started on instead of mixing zellij
 client and server versions across an upgrade. Old builds are pruned only
 when nothing can still be running them: everything installed since the

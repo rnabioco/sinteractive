@@ -8,8 +8,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- `make install` keeps builds in `<prefix>/lib/sinteractive/<sha>/` instead of
+  as `.sinteractive-<sha>` files beside the symlink in `bin/`. Old ones are
+  pruned once no job can be running them.
+- Sessions turn off zellij's right-click menu, Ctrl+scroll resizing, mouse
+  hover effects and tips, the nested-session prompt, and web sharing.
+
 ### Fixed
 
+- A new session no longer opens zellij's desktop-integration setup screen.
 - `make install` no longer installs a binary left over from an older
   checkout: as a user it runs `make build` first, and as root (including
   `make nodes`) it refuses a binary whose version differs from `Cargo.toml`.
