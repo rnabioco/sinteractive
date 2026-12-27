@@ -158,7 +158,7 @@ fn attach_refuses_a_job_that_is_not_running() {
         .assert()
         .code(1)
         .stderr(predicate::str::contains(
-            "job 999 is not running (state: unknown)",
+            "job 999 not found (finished or cancelled)",
         ));
     assert!(fx.calls_to("srun").is_empty());
 }
@@ -172,7 +172,7 @@ fn attach_inside_a_session_is_refused() {
         .assert()
         .code(1)
         .stderr(predicate::str::contains(
-            "Already inside an sinteractive session. Exit this session first.",
+            "Detach first (Ctrl+b d), then attach from the login node.",
         ));
 }
 

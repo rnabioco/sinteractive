@@ -97,7 +97,7 @@ _arguments "${_arguments_options[@]}" : \
 '--json[Machine-readable JSON output]' \
 '-h[Print help]' \
 '--help[Print help]' \
-'::target -- JOBID, NAME, or list'\''s #; defaults to the current session:_default' \
+'::target -- JOBID, NAME, or list'\''s #; defaults to the current session, or your only one:_default' \
 && ret=0
 ;;
 (cancel)
@@ -916,7 +916,7 @@ _arguments "${_arguments_options[@]}" : \
 '--json[Machine-readable JSON output]' \
 '-h[Print help]' \
 '--help[Print help]' \
-'::target -- JOBID, NAME, or list'\''s #; defaults to the current session:_default' \
+'::target -- JOBID, NAME, or list'\''s #; defaults to the current session, or your only one:_default' \
 && ret=0
 ;;
 (snapshot)

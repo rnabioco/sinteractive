@@ -389,7 +389,7 @@ fn launch_inside_a_session_only_allows_detach() {
         .assert()
         .code(1)
         .stderr(predicate::str::contains(
-            "Already inside an sinteractive session. Exit this session first.",
+            "add --detach to start another without attaching",
         ));
     assert!(fx.calls_to("sbatch").is_empty());
     mark_ready(&fx, 1000);
@@ -413,7 +413,7 @@ fn vanished_job_aborts_with_scancel() {
         .assert()
         .code(1)
         .stderr(predicate::str::contains(
-            "job is neither RUNNING nor PENDING. Aborting.",
+            "job 1000 left the queue before its session started.",
         ));
     assert_eq!(fx.calls_to("scancel"), vec![vec!["--quiet", "1000"]]);
 }

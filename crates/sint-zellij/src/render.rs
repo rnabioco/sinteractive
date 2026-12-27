@@ -6,7 +6,7 @@
 
 use unicode_width::UnicodeWidthStr;
 
-use crate::state::{BarMode, State, ThemeMode};
+use crate::state::{BarMode, InputMode, State, ThemeMode};
 use sint_proto::{Severity, UiAction};
 
 #[derive(Clone, Copy)]
@@ -168,6 +168,10 @@ pub fn status_line(st: &State, cols: usize) -> String {
 pub fn click_action(st: &State, cols: usize, col: usize) -> Option<UiAction> {
     let inner = cols.saturating_sub(PAD.len());
     let col = col.checked_sub(PAD.len())?;
+    // A mode line is a legend, not a row of buttons.
+    if st.input.is_sticky() {
+        return None;
+    }
     match st.mode {
         BarMode::Notices { .. } => Some(UiAction::Notices),
         BarMode::Help { .. } => Some(UiAction::Help),
@@ -284,8 +288,20 @@ fn status_layout(st: &State, cols: usize) -> (String, Vec<Span>) {
             action: Some(UiAction::Notices),
         });
     }
+    // With the prefix down, the hint lights up: the same words in the same
+    // columns, so nothing moves, but the chord is seen to have registered
+    // and the key that explains the rest is the one in front of the eye.
+    let help = if st.input == InputMode::Prefix {
+        format!(
+            "{}{BOLD}^b{RESET} {}h help{RESET}",
+            fg(c.accent),
+            fg(c.text)
+        )
+    } else {
+        format!("{}^b h help{RESET}", fg(c.dim))
+    };
     segs.push(Seg {
-        text: format!("{}^b h help{RESET}", fg(c.dim)),
+        text: help,
         drop_prio: 9,
         action: Some(UiAction::Help),
     });
@@ -442,6 +458,91 @@ pub fn help_line(st: &State, page: usize, cols: usize) -> String {
         line = parts.join(&sep);
     }
     format!("{line}{tail_s}")
+}
+
+/// The name and key legend of a sticky keyboard mode, the way out first.
+///
+/// These mirror `assets/zellij/config.kdl`; a test there-against keeps the
+/// two from drifting.
+pub fn mode_legend(
+    mode: InputMode,
+) -> Option<(&'static str, &'static [(&'static str, &'static str)])> {
+    Some(match mode {
+        InputMode::Normal | InputMode::Prefix => return None,
+        InputMode::Scroll => (
+            "SCROLL",
+            &[
+                ("q/esc", "back to the shell"),
+                ("↑↓", "line"),
+                ("PgUp/PgDn", "page"),
+                ("u/d", "half page"),
+                ("g/G", "top/bottom"),
+                ("/", "search"),
+                ("e", "open in $EDITOR"),
+            ],
+        ),
+        InputMode::EnterSearch => (
+            "SEARCH",
+            &[("esc", "cancel"), ("enter", "find what you typed")],
+        ),
+        InputMode::Search => (
+            "SEARCH",
+            &[
+                ("q/esc", "back to the shell"),
+                ("n", "next"),
+                ("p", "previous"),
+                ("↑↓", "line"),
+            ],
+        ),
+        InputMode::Resize => (
+            "RESIZE",
+            &[
+                ("enter/esc", "done"),
+                ("←↓↑→", "grow"),
+                ("HJKL", "shrink"),
+                ("+/-", "all sides"),
+            ],
+        ),
+        InputMode::Pane => (
+            "PANE",
+            &[
+                ("esc", "back to the shell"),
+                ("←↓↑→", "focus"),
+                ("n", "new"),
+                ("d", "split down"),
+                ("r", "split right"),
+                ("x", "close"),
+                ("f", "fullscreen"),
+                ("w", "floating"),
+                ("e", "float/embed"),
+                ("c", "rename"),
+            ],
+        ),
+        InputMode::RenamePane => (
+            "RENAME PANE",
+            &[("esc", "undo"), ("enter", "keep what you typed")],
+        ),
+    })
+}
+
+/// The bar line while a sticky keyboard mode holds the keys: which mode,
+/// how to leave it, then what else it binds for as far as the width goes.
+///
+/// It replaces the status line rather than joining it. In these modes
+/// nothing typed reaches the shell, and a session that looks idle while it
+/// swallows keystrokes is the thing to prevent — so the way out is the
+/// first entry and the last to be cut.
+pub fn mode_line(st: &State, cols: usize) -> Option<String> {
+    let c = colors(st.theme);
+    let (name, keys) = mode_legend(st.input)?;
+    let sep = format!(" {}·{RESET} ", fg(c.dim));
+    let head = format!("{}{BOLD}{name}{RESET}", fg(c.warn));
+    let mut parts: Vec<String> = keys.iter().map(|(k, d)| keycap(k, d, &c)).collect();
+    let line = |parts: &[String]| format!("{head}  {}", parts.join(&sep));
+    while parts.len() > 1 && visible_width(&line(&parts)) > cols {
+        parts.pop();
+    }
+    Some(line(&parts))
 }
 
 /// A horizontal bar of `width` cells for `pct` (0–100).
@@ -778,11 +879,11 @@ pub fn render(st: &State, rows: usize, cols: usize) -> String {
     // The inset is the bar's, not each mode's: every mode line is built for
     // the columns left after it.
     let inner = cols.saturating_sub(PAD.len());
-    let line = match st.mode {
+    let line = mode_line(st, inner).unwrap_or_else(|| match st.mode {
         BarMode::Status => status_line(st, inner),
         BarMode::Notices { idx } => notices_line(st, idx, inner),
         BarMode::Help { page } => help_line(st, page, inner),
-    };
+    });
     // Row 0 is the rule whenever the bar has room for it. The bar is two rows
     // in both layouts, so with the panel open the region reads as a framed
     // block: rule, panel, rule, status line. (In the single-pane fallback the
@@ -1314,6 +1415,128 @@ mod tests {
             f.contains("t top") && f.contains("esc shell") && f.contains("x close"),
             "{f}"
         );
+    }
+
+    #[test]
+    fn a_sticky_mode_takes_the_line_and_leads_with_the_way_out() {
+        let mut st = state();
+        for (mode, name, out) in [
+            (InputMode::Scroll, "SCROLL", "q/esc back to the shell"),
+            (InputMode::Search, "SEARCH", "q/esc back to the shell"),
+            (InputMode::EnterSearch, "SEARCH", "esc cancel"),
+            (InputMode::Resize, "RESIZE", "enter/esc done"),
+            (InputMode::Pane, "PANE", "esc back to the shell"),
+            (InputMode::RenamePane, "RENAME PANE", "esc undo"),
+        ] {
+            st.input = mode;
+            let wide = strip_ansi(&render(&st, 1, 200));
+            assert!(wide.starts_with(&format!(" {name}  ")), "{wide}");
+            assert!(wide.contains(out), "{wide}");
+            assert!(!wide.contains("147845"), "the status line stands aside");
+            // Narrow: never wider than the pane, and the way out survives.
+            for cols in [80, 50, 36] {
+                let l = strip_ansi(&render(&st, 1, cols));
+                assert!(visible_width(&l) <= cols, "{mode:?} at {cols}: {l}");
+                let first = mode_legend(mode).unwrap().1[0].0;
+                assert!(l.contains(first), "{mode:?} at {cols}: {l}");
+            }
+            assert_eq!(click_action(&st, 200, 10), None, "a legend, not buttons");
+        }
+        // It also wins over the bar's own help and notices pages, which a
+        // chord could not reach from inside the mode anyway.
+        st.input = InputMode::Scroll;
+        st.mode = BarMode::Help { page: 0 };
+        assert!(strip_ansi(&render(&st, 1, 120)).contains("SCROLL"));
+        st.input = InputMode::Normal;
+        assert!(!strip_ansi(&render(&st, 1, 120)).contains("SCROLL"));
+    }
+
+    #[test]
+    fn the_prefix_lights_the_help_hint_without_moving_anything() {
+        let mut st = state();
+        let idle = status_line(&st, 200);
+        st.input = InputMode::Prefix;
+        let armed = status_line(&st, 200);
+        assert_eq!(strip_ansi(&idle), strip_ansi(&armed), "same words");
+        assert_ne!(idle, armed, "but the hint is lit");
+        assert!(armed.contains(&format!("{}{BOLD}^b", fg(DARK.accent))));
+    }
+
+    /// Every key a mode legend names is bound in that mode's block of the
+    /// shipped config — the legend is hand-written, the config is the truth.
+    #[test]
+    fn mode_legends_name_keys_the_config_binds() {
+        let kdl = include_str!("../../../assets/zellij/config.kdl");
+        let block = |mode: &str| -> &str {
+            let start = kdl
+                .find(&format!("\n    {mode} {{"))
+                .unwrap_or_else(|| panic!("no {mode} block"));
+            let rest = &kdl[start..];
+            &rest[..rest.find("\n    }").unwrap()]
+        };
+        for (mode, kdl_mode, keys) in [
+            (
+                InputMode::Scroll,
+                "scroll",
+                &[
+                    "\"q\"",
+                    "\"Esc\"",
+                    "\"Up\"",
+                    "\"PageUp\"",
+                    "\"PageDown\"",
+                    "\"u\"",
+                    "\"d\"",
+                    "\"g\"",
+                    "\"G\"",
+                    "\"/\"",
+                    "\"e\"",
+                ][..],
+            ),
+            (
+                InputMode::EnterSearch,
+                "entersearch",
+                &["\"Enter\"", "\"Esc\""][..],
+            ),
+            (
+                InputMode::Search,
+                "search",
+                &["\"q\"", "\"Esc\"", "\"n\"", "\"p\"", "\"Up\"", "\"Down\""][..],
+            ),
+            (
+                InputMode::Resize,
+                "resize",
+                &[
+                    "\"Enter\"",
+                    "\"Esc\"",
+                    "\"Left\"",
+                    "\"H\"",
+                    "\"J\"",
+                    "\"K\"",
+                    "\"L\"",
+                    "\"+\"",
+                    "\"-\"",
+                ][..],
+            ),
+            (
+                InputMode::Pane,
+                "pane",
+                &[
+                    "\"Esc\"", "\"Left\"", "\"n\"", "\"d\"", "\"r\"", "\"x\"", "\"f\"", "\"w\"",
+                    "\"e\"", "\"c\"",
+                ][..],
+            ),
+            (
+                InputMode::RenamePane,
+                "renamepane",
+                &["\"Enter\"", "\"Esc\""][..],
+            ),
+        ] {
+            assert!(mode_legend(mode).is_some());
+            let b = block(kdl_mode);
+            for k in keys {
+                assert!(b.contains(k), "{kdl_mode} does not bind {k}");
+            }
+        }
     }
 
     #[test]

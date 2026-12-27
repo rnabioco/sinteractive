@@ -41,7 +41,7 @@ use sint_proto::{StatusMsg, UiAction, PIPE_NAME, UI_PIPE_NAME};
 #[cfg(target_arch = "wasm32")]
 use sint_zellij::render;
 #[cfg(target_arch = "wasm32")]
-use sint_zellij::state::{Effect, PanelKey, State, ThemeMode, PANEL_TITLE};
+use sint_zellij::state::{self, Effect, PanelKey, State, ThemeMode, PANEL_TITLE};
 
 #[cfg(target_arch = "wasm32")]
 #[derive(Default)]
@@ -101,6 +101,9 @@ impl ZellijPlugin for Plugin {
             events.push(EventType::CommandPaneExited);
         } else {
             events.push(EventType::Mouse);
+            // The bar is the only thing left to say which keyboard mode
+            // zellij is in; its own status bar is not loaded.
+            events.push(EventType::ModeUpdate);
         }
         subscribe(&events);
         request_permission(&[
@@ -153,6 +156,25 @@ impl ZellijPlugin for Plugin {
                 true
             }
             Event::PaneUpdate(manifest) => self.on_panes(manifest),
+            Event::ModeUpdate(info) => {
+                let input = match info.mode {
+                    InputMode::Tmux => state::InputMode::Prefix,
+                    InputMode::Scroll => state::InputMode::Scroll,
+                    InputMode::EnterSearch => state::InputMode::EnterSearch,
+                    InputMode::Search => state::InputMode::Search,
+                    InputMode::Resize => state::InputMode::Resize,
+                    InputMode::Pane => state::InputMode::Pane,
+                    InputMode::RenamePane => state::InputMode::RenamePane,
+                    // Nothing binds a way into the rest, and a mode the bar
+                    // has no legend for is better left unannounced.
+                    _ => state::InputMode::Normal,
+                };
+                if input == self.st.input {
+                    return false;
+                }
+                self.st.input = input;
+                true
+            }
             // The status line is row 1 when the bar has room for the rule
             // above it, else row 0; a click anywhere else is not ours.
             Event::Mouse(Mouse::Hover(row, col)) => {

@@ -202,7 +202,7 @@ pub fn run(args: ListArgs) -> Result<i32> {
         p.key, "Monitor:", p.reset
     );
     println!(
-        "{}{:<10}{} sinteractive peek JOBID|NAME|#",
+        "{}{:<10}{} sinteractive session peek JOBID|NAME|#",
         p.key, "Peek:", p.reset
     );
     Ok(0)

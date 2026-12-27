@@ -215,14 +215,33 @@ fn status_without_a_target_uses_the_session_env_or_fails() {
     );
     assert_eq!(v["job_id"], 147845);
 
-    fx.sinteractive()
-        .arg("status")
-        .assert()
-        .code(1)
-        .stdout("")
-        .stderr(predicate::str::contains(
-            "requires a JOBID or NAME outside a session",
-        ));
+    // Outside a session, the only running session is the one meant.
+    let v = json_of(
+        fx.sinteractive()
+            .args(["status", "--json"])
+            .assert()
+            .success(),
+    );
+    assert_eq!(v["job_id"], 147845);
+
+    // With several (or none) there is nothing to guess from.
+    for jobs in [
+        vec![
+            Job::default(),
+            Job::new(147846, "sinteractive").node("node02"),
+        ],
+        vec![],
+    ] {
+        FakeSlurm::with_jobs(&jobs)
+            .sinteractive()
+            .arg("status")
+            .assert()
+            .code(1)
+            .stdout("")
+            .stderr(predicate::str::contains(
+                "requires a JOBID or NAME outside a session",
+            ));
+    }
 }
 
 #[test]
@@ -346,7 +365,7 @@ fn list_human_table() {
             "Monitor:   sinteractive monitor JOBID|NAME|#\n",
         ))
         .and(predicate::str::contains(
-            "Peek:      sinteractive peek JOBID|NAME|#\n",
+            "Peek:      sinteractive session peek JOBID|NAME|#\n",
         ))
         .and(predicate::str::contains("147900").not()),
     );
