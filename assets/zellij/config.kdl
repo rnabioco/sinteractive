@@ -112,6 +112,18 @@ session_serialization false
 // teardown write that `quiet::Quiet` filters.
 show_startup_tips false
 show_release_notes false
+// Nor zellij's offer to add itself to the desktop (0.46.1), which it makes
+// when a session starts.
+show_setup_screen false
+// Never ask what to do about a session nested inside a pane.
+nested_session_handling "never"
+// Leave right-click and Ctrl+scroll to the terminal, and drop the hover
+// highlights and tips, which describe keys cleared above.
+context_menu_enabled false
+mouse_scroll_resize false
+advanced_mouse_actions false
+mouse_hover_effects false
+mouse_hover_tips false
 pane_frames false
 simplified_ui true
 support_kitty_keyboard_protocol true
@@ -123,8 +135,9 @@ default_shell "bash"
 layout_dir "__LAYOUTS__"
 default_layout "sint"
 
-// Web client stays off.
+// Web client stays off, and no session can opt in to being shared.
 web_server false
+web_sharing "disabled"
 
 // Colours: the terminal's own palette; the plugin draws its own accents.
 //
