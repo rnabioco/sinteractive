@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-27
+
 ### Added
 
 - The status bar says which keyboard mode the session is in. In scroll,
@@ -27,7 +29,6 @@ and this project adheres to
   before its session starts points at `sacct` and `doctor`, and `attach` to
   a job Slurm no longer knows says it finished instead of `state: unknown`.
 - `list` names `sinteractive session peek` in its footer.
-
 - `make install` keeps builds in `<prefix>/lib/sinteractive/<sha>/` instead of
   as `.sinteractive-<sha>` files beside the symlink in `bin/`. Old ones are
   pruned once no job can be running them.
@@ -1196,7 +1197,8 @@ First tagged release.
   installers (user, system-wide, and per-node fan-out), and a
   `bodhi-compute` Claude Code skill.
 
-[Unreleased]: https://github.com/rnabioco/sinteractive/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/rnabioco/sinteractive/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/rnabioco/sinteractive/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/rnabioco/sinteractive/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/rnabioco/sinteractive/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/rnabioco/sinteractive/compare/v1.10.1...v1.11.0
