@@ -606,8 +606,9 @@ pub(crate) fn bring_up(ctx: &Ctx, args: &LaunchArgs) -> Result<Launched> {
     // would nest multiplexers. A --detach launch never attaches, so it is
     // allowed from within a session.
     if ctx.inside_session() && !args.detach {
+        eprintln!("{err}{bold}Error:{reset}{err} Already inside an sinteractive session.{reset}");
         eprintln!(
-            "{err}{bold}Error:{reset}{err} Already inside an sinteractive session. Exit this session first.{reset}"
+            "{dim}Detach first (Ctrl+b d), or add --detach to start another without attaching.{reset}"
         );
         return Ok(Launched::Failed(1));
     }
@@ -748,8 +749,16 @@ pub(crate) fn bring_up(ctx: &Ctx, args: &LaunchArgs) -> Result<Launched> {
             return Ok(Launched::Failed(cancelled_by_user(&ctx.slurm, job_id, &p)))
         }
         Waited::Gone => {
+            // The job's own output goes to /dev/null, so Slurm's record is
+            // the only place the reason is written down.
             eprintln!(
-                "{err}{bold}sinteractive:{reset}{err} job is neither RUNNING nor PENDING. Aborting.{reset}"
+                "{err}{bold}sinteractive:{reset}{err} job {job_id} left the queue before its session started.{reset}"
+            );
+            eprintln!(
+                "{dim}Slurm's record says why: sacct -j {job_id} -X -o JobID,State,ExitCode,NodeList{reset}"
+            );
+            eprintln!(
+                "{dim}'sinteractive doctor' checks that this install can run on the nodes.{reset}"
             );
             // The job left the queue on its own (failed or completed); no
             // "Cancelled job" message, which is meant for a user interrupt.
@@ -793,6 +802,9 @@ pub(crate) fn bring_up(ctx: &Ctx, args: &LaunchArgs) -> Result<Launched> {
         );
         eprintln!("{dim}Job {job_id} may still be starting. Reconnect with:{reset}");
         eprintln!("  sinteractive attach {id}{job_id}{reset}");
+        eprintln!(
+            "{dim}If that fails too, 'sinteractive doctor --nodes' checks what the nodes can see.{reset}"
+        );
         return Ok(Launched::Failed(1));
     }
 
@@ -947,8 +959,17 @@ mod tests {
         assert_eq!(pend_reason("None"), "waiting for the job to start");
         assert_eq!(
             pend_reason("QOSMaxJobsPerUserLimit"),
-            "waiting (QOSMaxJobsPerUserLimit)"
+            "waiting: you are at a limit (QOSMaxJobsPerUserLimit)"
         );
+        assert_eq!(
+            pend_reason("AssocGrpCpuLimit"),
+            "waiting: you are at a limit (AssocGrpCpuLimit)"
+        );
+        assert_eq!(
+            pend_reason("ReqNodeNotAvail, Reserved for maintenance"),
+            "waiting: the nodes it needs are down or reserved"
+        );
+        assert_eq!(pend_reason("Licenses"), "waiting (Licenses)");
         let probe = readiness_probe(42, "1");
         assert!(probe.contains("/sint-42/ready"), "{probe}");
         assert!(probe.contains("seq 1 30"), "{probe}");

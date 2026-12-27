@@ -233,6 +233,22 @@ pub fn pend_reason(reason: &str) -> String {
         "Resources" => "waiting for free resources".to_string(),
         "Priority" => "waiting behind higher-priority jobs".to_string(),
         "None" | "" => "waiting for the job to start".to_string(),
+        "BeginTime" => "waiting for its start time".to_string(),
+        "Dependency" => "waiting on another job".to_string(),
+        "Reservation" => "waiting for its reservation".to_string(),
+        "JobHeldUser" | "JobHeldAdmin" => format!("held ({reason})"),
+        "PartitionDown" | "PartitionInactive" => format!("partition is closed ({reason})"),
+        // Slurm's catch-all for "the nodes this could run on are down,
+        // drained or reserved" — in practice, a maintenance window.
+        r if r.starts_with("ReqNodeNotAvail") => {
+            "waiting: the nodes it needs are down or reserved".to_string()
+        }
+        // The limits are per user, per account or per QOS, and the name
+        // says which; what the person needs to hear is that waiting for
+        // free nodes will not help — one of their own jobs has to end.
+        r if r.ends_with("Limit") && (r.starts_with("QOS") || r.starts_with("Assoc")) => {
+            format!("waiting: you are at a limit ({r})")
+        }
         other => format!("waiting ({other})"),
     }
 }

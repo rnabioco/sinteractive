@@ -321,7 +321,7 @@ pub struct ListArgs {
 
 #[derive(Args, Debug, Clone, Default)]
 pub struct TargetArgs {
-    /// JOBID, NAME, or list's #; defaults to the current session
+    /// JOBID, NAME, or list's #; defaults to the current session, or your only one
     pub target: Option<String>,
     /// Re-check the time budget against Slurm now and update the cache
     #[arg(long)]

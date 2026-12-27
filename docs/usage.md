@@ -17,7 +17,7 @@ A bare `sinteractive` launches; everything else is a subcommand
 | `launch` | Launch a new session (the default when no subcommand is given) |
 | `attach [TARGET] [--ssh]` | Reattach to a session by JOBID or NAME (your only session when omitted) |
 | `list` | List running sessions |
-| `status [TARGET] [--refresh]` | Show one session's status; `--refresh` re-checks its time budget against Slurm first |
+| `status [TARGET] [--refresh]` | Show one session's status (the current one, or your only session, when omitted); `--refresh` re-checks its time budget against Slurm first |
 | `cancel TARGET` | Cancel a session |
 
 ### Watching
@@ -157,6 +157,18 @@ pass through untouched. `Ctrl+b h` shows the same legend in the status bar.
 | `Ctrl+b r` | Resize mode: arrows or `hjkl` grow, `HJKL` shrink, `+`/`-`, `Enter`/`Esc` to leave |
 | `Ctrl+b :` | zellij's pane mode (`n`/`d`/`r` new panes, `f` fullscreen, `w` floating, `c` rename pane) |
 | `Ctrl+b Ctrl+b` | Send a literal `Ctrl+b` |
+
+Scroll, search, resize and pane mode keep the keyboard until you leave them,
+so while one is active the status line is replaced by its name and keys, the
+way out first:
+
+```
+SCROLL  q/esc back to the shell · ↑↓ line · PgUp/PgDn page · u/d half page · g/G top/bottom · / search
+```
+
+Turning the mouse wheel enters scroll mode as well. If a session seems to
+have stopped taking input, look at the bar. Pressing `Ctrl+b` lights the
+`^b h help` hint until the next key, so you can see the prefix registered.
 
 ### The status bar
 

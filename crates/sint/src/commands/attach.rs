@@ -26,9 +26,8 @@ pub fn run(args: AttachArgs) -> Result<i32> {
 
     // Attaching from inside a session would nest multiplexers.
     if ctx.inside_session() {
-        eprintln!(
-            "{err}{bold}Error:{reset}{err} Already inside an sinteractive session. Exit this session first.{reset}"
-        );
+        eprintln!("{err}{bold}Error:{reset}{err} Already inside an sinteractive session.{reset}");
+        eprintln!("{dim}Detach first (Ctrl+b d), then attach from the login node.{reset}");
         return Ok(1);
     }
 
@@ -81,9 +80,16 @@ pub fn run(args: AttachArgs) -> Result<i32> {
         None => ("unknown".to_string(), String::new()),
     };
     if state != "RUNNING" {
-        eprintln!(
-            "{err}{bold}sinteractive:{reset}{err} job {job_id} is not running (state: {state}){reset}"
-        );
+        if row.is_none() {
+            eprintln!(
+                "{err}{bold}sinteractive:{reset}{err} job {job_id} not found (finished or cancelled){reset}"
+            );
+        } else {
+            eprintln!(
+                "{err}{bold}sinteractive:{reset}{err} job {job_id} is not running (state: {state}){reset}"
+            );
+        }
+        eprintln!("{dim}Run 'sinteractive list' to see available sessions.{reset}");
         return Ok(1);
     }
 

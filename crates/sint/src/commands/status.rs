@@ -13,8 +13,17 @@ use super::common::{eprint_error, missing_target, print_json, print_status_human
 use crate::cli::TargetArgs;
 
 /// `refresh` = true pokes the session's cache before reporting.
-pub fn run(args: TargetArgs, refresh: bool) -> Result<i32> {
+pub fn run(mut args: TargetArgs, refresh: bool) -> Result<i32> {
     let ctx = Ctx::new();
+
+    // Outside a session with nothing named: the only running session is
+    // what was meant, as it is for `attach`. With none or several the
+    // refusal below still says what to name.
+    if args.target.is_none() && ctx.cfg.job_id.is_none() {
+        if let [only] = ctx.running_sessions()?.as_slice() {
+            args.target = Some(only.job_id.to_string());
+        }
+    }
 
     if missing_target(&ctx, args.target.as_deref(), "status/refresh") {
         return Ok(1);

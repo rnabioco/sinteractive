@@ -8,7 +8,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- The status bar says which keyboard mode the session is in. In scroll,
+  search, resize and pane mode it shows the mode's name and keys, the way out
+  first; a mouse-wheel scroll no longer leaves a session that silently ignores
+  typing. Pressing `Ctrl+b` lights the `^b h help` hint.
+- `sinteractive status` with no target, outside a session, reports your only
+  running session, as `attach` does.
+
 ### Changed
+
+- Launch and queue translate more of Slurm's pending reasons: limits (`you
+  are at a limit (QOSMaxJobsPerUserLimit)`), unavailable or reserved nodes,
+  held jobs, dependencies.
+- Errors name the next step: `attach` and a launch from inside a session say
+  to detach with `Ctrl+b d` (or use `--detach`), a job that leaves the queue
+  before its session starts points at `sacct` and `doctor`, and `attach` to
+  a job Slurm no longer knows says it finished instead of `state: unknown`.
+- `list` names `sinteractive session peek` in its footer.
 
 - `make install` keeps builds in `<prefix>/lib/sinteractive/<sha>/` instead of
   as `.sinteractive-<sha>` files beside the symlink in `bin/`. Old ones are
