@@ -8,6 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- Publishing a release now attaches the binary and its SHA-256 to it, so the
+  download the README points to exists.
+
 ## [1.13.0] - 2026-12-27
 
 ### Added
