@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main, rust-rewrite]
+  release:
+    types: [published]
 
 jobs:
   # Lints and tests on a stock runner. The status plugin is built for
@@ -54,3 +56,26 @@ jobs:
         with:
           name: sinteractive-x86_64-linux-gnu-glibc2.28
           path: target/release/sinteractive
+
+  # Attach the binary built above, and its checksum, to the release. Installers
+  # (bodhi-docs' `make install` among them) download it from there.
+  publish:
+    if: github.event_name == 'release'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASSET: sinteractive-x86_64-linux-gnu-glibc2.28
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.ASSET }}
+      - name: attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mv sinteractive "$ASSET"
+          sha256sum "$ASSET" > "$ASSET.sha256"
+          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --repo "$GITHUB_REPOSITORY"
